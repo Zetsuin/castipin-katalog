@@ -66,28 +66,19 @@ CastipIn_katalog/
 
 ## 💻 Menjalankan di Komputer Lokal
 
-Frontend tidak memerlukan proses build (*no build step required*). Cukup jalankan web server statis:
+Cukup jalankan perintah dev standar di terminal (VS Code / PowerShell):
 
-### Menggunakan Python (bawaan Windows/Mac/Linux):
 ```bash
-python -m http.server 5173 --directory frontend
+npm run dev
 ```
 
-### Atau menggunakan Node.js (npx serve):
-```bash
-npx serve frontend -l 5173
-```
+Server akan otomatis berjalan dan membuka browser di:
+- **Katalog Publik:** `http://localhost:5173`
+- **Dashboard Admin:** `http://localhost:5173/admin/`
 
-- Buka Katalog Publik: `http://localhost:5173`
-- Buka Dashboard Admin: `http://localhost:5173/admin/`
-
-### Menguji dari HP (Satu Jaringan Wi-Fi):
-1. Cari IP lokal komputer Anda (`ipconfig` di Windows, cari IPv4 Address misal: `192.168.1.50`).
-2. Jalankan server:
-   ```bash
-   python -m http.server 5173 --bind 0.0.0.0 --directory frontend
-   ```
-3. Buka browser HP: `http://192.168.1.50:5173`
+> **Catatan Fitur Otomatis:**
+> - Mendukung **Hot Reload / Live Reload** otomatis ketika file diedit.
+> - Sudah mendukung akses dari HP pada jaringan Wi-Fi yang sama (lihat IP lokal yang tertera di terminal saat `npm run dev` berjalan).
 
 ---
 
