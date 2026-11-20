@@ -1,0 +1,494 @@
+/**
+ * CastipIn Admin Dashboard Controller
+ * Meets PRD FE-11, FE-14, FE-15 & BE-11
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // --- Elements ---
+  const authContainer = document.getElementById('authContainer');
+  const appContainer = document.getElementById('appContainer');
+  const loginForm = document.getElementById('loginForm');
+  const loginEmail = document.getElementById('loginEmail');
+  const loginPassword = document.getElementById('loginPassword');
+  const loginError = document.getElementById('loginError');
+  const btnLogout = document.getElementById('btnLogout');
+  const adminUserEmail = document.getElementById('adminUserEmail');
+
+  // Tabs
+  const tabButtons = document.querySelectorAll('.admin-tab');
+  const tabContents = document.querySelectorAll('.tab-content');
+
+  // Items table & actions
+  const itemsTableBody = document.getElementById('itemsTableBody');
+  const btnOpenAddItem = document.getElementById('btnOpenAddItem');
+  const itemModal = document.getElementById('itemModal');
+  const itemModalClose = document.getElementById('itemModalClose');
+  const itemForm = document.getElementById('itemForm');
+  const itemModalTitle = document.getElementById('itemModalTitle');
+
+  // Item form inputs
+  const inputItemId = document.getElementById('inputItemId');
+  const selectMall = document.getElementById('selectMall');
+  const selectCategory = document.getElementById('selectCategory');
+  const selectFloor = document.getElementById('selectFloor');
+  const selectStore = document.getElementById('selectStore');
+  const inputName = document.getElementById('inputName');
+  const inputPrice = document.getElementById('inputPrice');
+  const inputDesc = document.getElementById('inputDesc');
+  const checkAvailable = document.getElementById('checkAvailable');
+  const inputImage = document.getElementById('inputImage');
+  const imagePreview = document.getElementById('imagePreview');
+  const compressStatus = document.getElementById('compressStatus');
+
+  // Master Data forms
+  const formAddMall = document.getElementById('formAddMall');
+  const inputMallName = document.getElementById('inputMallName');
+  const formAddCategory = document.getElementById('formAddCategory');
+  const inputCategoryName = document.getElementById('inputCategoryName');
+  const formAddStore = document.getElementById('formAddStore');
+  const selectStoreMall = document.getElementById('selectStoreMall');
+  const inputStoreFloor = document.getElementById('inputStoreFloor');
+  const inputStoreName = document.getElementById('inputStoreName');
+
+  // Master data tables
+  const mallsList = document.getElementById('mallsList');
+  const catsList = document.getElementById('catsList');
+  const storesList = document.getElementById('storesList');
+
+  // Export buttons
+  const btnExportJson = document.getElementById('btnExportJson');
+  const btnExportCsv = document.getElementById('btnExportCsv');
+
+  // --- State ---
+  let masterData = { malls: [], categories: [], stores: [] };
+  let allCatalogItems = [];
+  let pendingImageBlob = null;
+  let existingImagePath = null;
+
+  // --- Auth Session Check ---
+  function checkSession() {
+    const session = Api.getSession();
+    if (session && session.access_token) {
+      if (authContainer) authContainer.style.display = 'none';
+      if (appContainer) appContainer.style.display = 'block';
+      if (adminUserEmail && session.user) adminUserEmail.textContent = session.user.email || 'Admin';
+      initDashboard();
+    } else {
+      if (authContainer) authContainer.style.display = 'flex';
+      if (appContainer) appContainer.style.display = 'none';
+    }
+  }
+
+  // --- Login Submit ---
+  if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.textContent = '';
+      const email = loginEmail.value.trim();
+      const password = loginPassword.value;
+
+      try {
+        await Api.adminLogin(email, password);
+        checkSession();
+      } catch (err) {
+        loginError.textContent = err.message || 'Login gagal.';
+      }
+    });
+  }
+
+  // --- Logout ---
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      Api.adminLogout();
+      checkSession();
+    });
+  }
+
+  // --- Tab Navigation ---
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.getAttribute('data-tab');
+      tabButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      tabContents.forEach((c) => {
+        c.style.display = c.id === targetTab ? 'block' : 'none';
+      });
+    });
+  });
+
+  // --- Load Master Data & Items ---
+  async function initDashboard() {
+    await loadMasterData();
+    await loadCatalogItems();
+  }
+
+  async function loadMasterData() {
+    try {
+      masterData = await Api.adminGetMasterData();
+      populateFormDropdowns();
+      renderMasterTables();
+    } catch (err) {
+      console.error('Failed to load master data:', err);
+    }
+  }
+
+  function populateFormDropdowns() {
+    // Populate Malls
+    selectMall.innerHTML = '<option value="">-- Pilih Mall --</option>';
+    if (selectStoreMall) selectStoreMall.innerHTML = '<option value="">-- Pilih Mall --</option>';
+
+    masterData.malls.forEach((m) => {
+      selectMall.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+      if (selectStoreMall) selectStoreMall.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+    });
+
+    // Populate Categories
+    selectCategory.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+    masterData.categories.forEach((c) => {
+      selectCategory.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+    });
+
+    // Filter Stores and Floors on Mall change
+    filterStoresAndFloors();
+  }
+
+  function filterStoresAndFloors() {
+    const selectedMallId = parseInt(selectMall.value);
+    const selectedFloor = selectFloor.value;
+
+    const availableStores = masterData.stores.filter((s) => {
+      if (selectedMallId && s.mall_id !== selectedMallId) return false;
+      if (selectedFloor && s.floor_label !== selectedFloor) return false;
+      return true;
+    });
+
+    // Extract unique floors for current mall
+    const mallStores = masterData.stores.filter((s) => !selectedMallId || s.mall_id === selectedMallId);
+    const uniqueFloors = [...new Set(mallStores.map((s) => s.floor_label))];
+
+    const currentFloorVal = selectFloor.value;
+    selectFloor.innerHTML = '<option value="">-- Pilih Lantai --</option>';
+    uniqueFloors.forEach((f) => {
+      selectFloor.innerHTML += `<option value="${f}">${f}</option>`;
+    });
+    if (uniqueFloors.includes(currentFloorVal)) {
+      selectFloor.value = currentFloorVal;
+    }
+
+    selectStore.innerHTML = '<option value="">-- Pilih Toko --</option>';
+    availableStores.forEach((s) => {
+      selectStore.innerHTML += `<option value="${s.id}">${s.name} (${s.floor_label})</option>`;
+    });
+  }
+
+  selectMall.addEventListener('change', filterStoresAndFloors);
+  selectFloor.addEventListener('change', filterStoresAndFloors);
+
+  // --- Render Master Data Tables ---
+  function renderMasterTables() {
+    if (mallsList) {
+      mallsList.innerHTML = masterData.malls
+        .map((m) => `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span>${m.name}</span> <span class="option-badge">ID: ${m.id}</span></li>`)
+        .join('');
+    }
+    if (catsList) {
+      catsList.innerHTML = masterData.categories
+        .map((c) => `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span>${c.name}</span> <span class="option-badge">ID: ${c.id}</span></li>`)
+        .join('');
+    }
+    if (storesList) {
+      storesList.innerHTML = masterData.stores
+        .map((s) => {
+          const m = masterData.malls.find((x) => x.id === s.mall_id);
+          return `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span><strong>${s.name}</strong> - ${m ? m.name : ''} (Lt. ${s.floor_label})</span></li>`;
+        })
+        .join('');
+    }
+  }
+
+  // --- Master Data Forms Submit ---
+  if (formAddMall) {
+    formAddMall.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = inputMallName.value.trim();
+      if (!name) return;
+      await Api.adminCreateMall(name);
+      inputMallName.value = '';
+      await loadMasterData();
+    });
+  }
+
+  if (formAddCategory) {
+    formAddCategory.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = inputCategoryName.value.trim();
+      if (!name) return;
+      await Api.adminCreateCategory(name);
+      inputCategoryName.value = '';
+      await loadMasterData();
+    });
+  }
+
+  if (formAddStore) {
+    formAddStore.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mall_id = selectStoreMall.value;
+      const floor_label = inputStoreFloor.value.trim();
+      const name = inputStoreName.value.trim();
+      if (!mall_id || !floor_label || !name) return;
+
+      await Api.adminCreateStore({ mall_id, floor_label, name });
+      inputStoreName.value = '';
+      inputStoreFloor.value = '';
+      await loadMasterData();
+    });
+  }
+
+  // --- Load Catalog Items Table ---
+  async function loadCatalogItems() {
+    try {
+      itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Memuat katalog...</td></tr>';
+      const res = await Api.searchItems({ limit: 100, offset: 0 });
+      allCatalogItems = res.items || [];
+      renderItemsTable(allCatalogItems);
+    } catch (err) {
+      itemsTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:red; padding: 2rem;">Error: ${err.message}</td></tr>`;
+    }
+  }
+
+  function renderItemsTable(items) {
+    if (items.length === 0) {
+      itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Belum ada item katalog. Klik "Tambah Item Baru" di atas.</td></tr>';
+      return;
+    }
+
+    itemsTableBody.innerHTML = items
+      .map((item) => {
+        const thumbUrl = (item.image && item.image.thumb) || item.image_path || 'assets/img/placeholder.png';
+        const price = item.price_estimate ? `Rp ${Number(item.price_estimate).toLocaleString('id-ID')}` : '-';
+        const storeName = item.store ? item.store.name : '-';
+        const mallName = item.mall ? item.mall.name : '-';
+        const statusBadge = item.is_available
+          ? '<span style="color:#10B981; font-weight:700;">Tersedia</span>'
+          : '<span style="color:#EF4444; font-weight:700;">Habis</span>';
+
+        return `
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 0.75rem;"><img src="${thumbUrl}" style="width: 50px; height: 38px; object-fit: cover; border-radius: 6px;"></td>
+            <td style="padding: 0.75rem; font-weight: 700;">${item.name}</td>
+            <td style="padding: 0.75rem;">${item.category ? item.category.name : '-'}</td>
+            <td style="padding: 0.75rem;">${storeName} (${mallName}, Lt. ${item.floor})</td>
+            <td style="padding: 0.75rem; font-weight: 600;">${price}</td>
+            <td style="padding: 0.75rem;">${statusBadge}</td>
+            <td style="padding: 0.75rem; text-align: right;">
+              <button class="btn-secondary btn-edit-item" data-id="${item.id}" style="padding:0.25rem 0.6rem; min-height:32px; font-size:12px;">Edit</button>
+              <button class="btn-danger btn-delete-item" data-id="${item.id}" style="padding:0.25rem 0.6rem; min-height:32px; font-size:12px;">Hapus</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    // Attach listeners
+    document.querySelectorAll('.btn-edit-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.getAttribute('data-id'));
+        const item = allCatalogItems.find((x) => x.id === id);
+        if (item) openEditItemModal(item);
+      });
+    });
+
+    document.querySelectorAll('.btn-delete-item').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = parseInt(btn.getAttribute('data-id'));
+        if (confirm('Yakin ingin menghapus item ini dari katalog?')) {
+          await Api.adminDeleteItem(id);
+          await loadCatalogItems();
+        }
+      });
+    });
+  }
+
+  // --- Item Form & Modal (FE-14 Image Resize) ---
+  if (btnOpenAddItem) {
+    btnOpenAddItem.addEventListener('click', () => {
+      openAddItemModal();
+    });
+  }
+
+  function openAddItemModal() {
+    itemModalTitle.textContent = 'Tambah Item Katalog';
+    inputItemId.value = '';
+    itemForm.reset();
+    pendingImageBlob = null;
+    existingImagePath = null;
+    imagePreview.style.display = 'none';
+    compressStatus.textContent = '';
+    filterStoresAndFloors();
+    itemModal.classList.add('open');
+  }
+
+  function openEditItemModal(item) {
+    itemModalTitle.textContent = 'Edit Item Katalog';
+    inputItemId.value = item.id;
+    inputName.value = item.name;
+    inputPrice.value = item.price_estimate || '';
+    inputDesc.value = item.description || '';
+    checkAvailable.checked = item.is_available !== false;
+
+    // Set Mall, Category, Floor, Store
+    selectCategory.value = item.category ? item.category.id : '';
+
+    if (item.store) {
+      const s = masterData.stores.find((x) => x.id === item.store.id);
+      if (s) {
+        selectMall.value = s.mall_id;
+        filterStoresAndFloors();
+        selectFloor.value = s.floor_label;
+        filterStoresAndFloors();
+        selectStore.value = s.id;
+      }
+    }
+
+    pendingImageBlob = null;
+    existingImagePath = item.image_path || (item.image && item.image.medium);
+    if (existingImagePath) {
+      imagePreview.src = existingImagePath;
+      imagePreview.style.display = 'block';
+      compressStatus.textContent = 'Foto saat ini tersimpan.';
+    } else {
+      imagePreview.style.display = 'none';
+      compressStatus.textContent = '';
+    }
+
+    itemModal.classList.add('open');
+  }
+
+  if (itemModalClose) {
+    itemModalClose.addEventListener('click', () => {
+      itemModal.classList.remove('open');
+    });
+  }
+
+  // Handle Client-side Image Resize (FE-14)
+  if (inputImage) {
+    inputImage.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      compressStatus.textContent = 'Mengompres foto di browser...';
+
+      try {
+        const result = await ImageResizer.processImage(file);
+        pendingImageBlob = result.medium.blob;
+        imagePreview.src = result.medium.dataUrl;
+        imagePreview.style.display = 'block';
+
+        compressStatus.innerHTML = `
+          ✅ <strong>Berhasil Dikompres:</strong><br>
+          Ukuran: ${result.originalSizeKb} KB → <strong>${result.medium.sizeKb} KB</strong> (${result.format.toUpperCase()})<br>
+          Dimensi: ${result.medium.width}×${result.medium.height} px
+        `;
+      } catch (err) {
+        console.error('Image compression error:', err);
+        compressStatus.textContent = 'Gagal mengompres foto. Silakan coba file lain.';
+      }
+    });
+  }
+
+  // Submit Item Form
+  if (itemForm) {
+    itemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = inputItemId.value;
+      const name = inputName.value.trim();
+      const categoryId = parseInt(selectCategory.value);
+      const storeId = parseInt(selectStore.value);
+      const price = inputPrice.value ? parseFloat(inputPrice.value) : null;
+      const desc = inputDesc.value.trim();
+      const isAvailable = checkAvailable.checked;
+
+      if (!name || !categoryId || !storeId) {
+        alert('Mohon lengkapi Mall, Kategori, Toko, dan Nama Barang.');
+        return;
+      }
+
+      let imagePath = existingImagePath;
+      if (pendingImageBlob) {
+        compressStatus.textContent = 'Mengunggah foto...';
+        imagePath = await Api.adminUploadImage(pendingImageBlob, `item-${Date.now()}`);
+      }
+
+      const payload = {
+        name,
+        category_id: categoryId,
+        store_id: storeId,
+        price_estimate: price,
+        description: desc,
+        image_path: imagePath,
+        is_available: isAvailable
+      };
+
+      try {
+        if (id) {
+          await Api.adminUpdateItem(id, payload);
+        } else {
+          await Api.adminCreateItem(payload);
+        }
+        itemModal.classList.remove('open');
+        await loadCatalogItems();
+      } catch (err) {
+        alert(`Gagal menyimpan: ${err.message}`);
+      }
+    });
+  }
+
+  // --- Export Backup JSON / CSV (FE-15 & BE-11) ---
+  if (btnExportJson) {
+    btnExportJson.addEventListener('click', async () => {
+      const items = await Api.adminExportAll();
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `castipin_katalog_backup_${getDatestamp()}.json`);
+    });
+  }
+
+  if (btnExportCsv) {
+    btnExportCsv.addEventListener('click', async () => {
+      const items = await Api.adminExportAll();
+      const headers = ['id', 'nama_barang', 'kategori', 'mall', 'lantai', 'toko', 'estimasi_harga', 'status', 'deskripsi'];
+      const rows = items.map((i) => [
+        i.id,
+        `"${(i.name || '').replace(/"/g, '""')}"`,
+        `"${(i.category ? i.category.name : '').replace(/"/g, '""')}"`,
+        `"${(i.mall ? i.mall.name : '').replace(/"/g, '""')}"`,
+        `"${(i.floor || '').replace(/"/g, '""')}"`,
+        `"${(i.store ? i.store.name : '').replace(/"/g, '""')}"`,
+        i.price_estimate || 0,
+        i.is_available ? 'Tersedia' : 'Habis',
+        `"${(i.description || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `castipin_katalog_backup_${getDatestamp()}.csv`);
+    });
+  }
+
+  function getDatestamp() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Boot
+  checkSession();
+});

@@ -1,0 +1,28 @@
+# Dependency & package manager
+node_modules/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Documentation (kept local only)
+docs/
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test artifacts & reports
+qa/reports/*
+!qa/reports/.gitkeep
+
+# Temporary & build outputs
+dist/
+tmp/
+*.log

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Admin Dashboard — CastipIn</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF8F2">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .admin-header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 0;
+      margin-bottom: 1.5rem;
+    }
+    .auth-wrapper {
+      min-height: 80vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+    }
+    .table-container {
+      overflow-x: auto;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--font-size-sm);
+    }
+    th {
+      background-color: var(--surface-warm);
+      padding: 0.875rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Authentication View (Login Form) -->
+  <div id="authContainer" class="auth-wrapper" style="display: none;">
+    <div class="admin-card login-box">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div class="brand-icon" style="margin: 0 auto 0.75rem;">C</div>
+        <h1 style="font-size: var(--font-size-xl); font-weight: 800; color: var(--blue-600);">Admin CastipIn</h1>
+        <p style="font-size: var(--font-size-xs); color: var(--text-muted);">Masuk untuk mengelola katalog jastip mall</p>
+      </div>
+
+      <div id="loginError" style="color: #DC2626; font-size: var(--font-size-xs); margin-bottom: 1rem; text-align: center; font-weight: 600;"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail" class="form-label">Email Admin</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="admin@castipin.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword" class="form-label">Kata Sandi</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div style="margin-top: 1.5rem; text-align: center;">
+        <a href="../" style="font-size: var(--font-size-xs); color: var(--text-muted);">← Kembali ke Katalog Publik</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Authenticated Dashboard Application -->
+  <div id="appContainer" style="display: none;">
+    <!-- Admin Header -->
+    <header class="admin-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-icon">C</div>
+          <div class="brand-text">
+            <span class="brand-title">Castip<span>In</span> Admin</span>
+            <span id="adminUserEmail" class="brand-tagline">admin@castipin.com</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a href="../" target="_blank" class="btn-secondary" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
+            Lihat Katalog Publik ↗
+          </a>
+          <button type="button" id="btnLogout" class="btn-danger" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" style="padding-bottom: 3rem;">
+      <!-- Navigation Tabs -->
+      <nav class="admin-tabs" aria-label="Admin Navigation Tabs">
+        <button type="button" class="admin-tab active" data-tab="tabItems">Item Katalog</button>
+        <button type="button" class="admin-tab" data-tab="tabMaster">Master Data (Mall / Toko / Kategori)</button>
+        <button type="button" class="admin-tab" data-tab="tabBackup">Backup & Ekspor</button>
+      </nav>
+
+      <!-- TAB 1: Item Katalog -->
+      <section id="tabItems" class="tab-content" style="display: block;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: var(--font-size-xl); font-weight: 800;">Daftar Item Katalog</h2>
+            <p style="font-size: var(--font-size-xs); color: var(--text-muted);">Kelola barang jastip yang tampil di katalog publik</p>
+          </div>
+          <button type="button" id="btnOpenAddItem" class="btn-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Tambah Item Baru
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 70px;">Foto</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Lokasi & Toko</th>
+                <th>Estimasi Harga</th>
+                <th>Status</th>
+                <th style="text-align: right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: Master Data -->
+      <section id="tabMaster" class="tab-content" style="display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+          <!-- Add Mall -->
+          <div class="admin-card">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Mall Baru</h3>
+            <form id="formAddMall" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+              <input type="text" id="inputMallName" class="form-control" placeholder="Contoh: Central Park" required>
+              <button type="submit" class="btn-primary" style="white-space: nowrap;">Simpan</button>
+            </form>
+            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Mall</h4>
+            <ul id="mallsList" style="list-style: none; font-size: var(--font-size-sm); max-height: 200px; overflow-y: auto;"></ul>
+          </div>
+
+          <!-- Add Category -->
+          <div class="admin-card">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Kategori</h3>
+            <form id="formAddCategory" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+              <input type="text" id="inputCategoryName" class="form-control" placeholder="Contoh: Mainan Anak" required>
+              <button type="submit" class="btn-primary" style="white-space: nowrap;">Simpan</button>
+            </form>
+            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Kategori</h4>
+            <ul id="catsList" style="list-style: none; font-size: var(--font-size-sm); max-height: 200px; overflow-y: auto;"></ul>
+          </div>
+
+          <!-- Add Store -->
+          <div class="admin-card" style="grid-column: 1 / -1;">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Toko Baru</h3>
+            <form id="formAddStore" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) 120px; gap: 0.75rem; margin-bottom: 1.25rem;">
+              <select id="selectStoreMall" class="form-control" required>
+                <option value="">-- Pilih Mall --</option>
+              </select>
+              <input type="text" id="inputStoreFloor" class="form-control" placeholder="Lantai (cth: LG, G, 1, 2)" required>
+              <input type="text" id="inputStoreName" class="form-control" placeholder="Nama Toko (cth: H&M)" required>
+              <button type="submit" class="btn-primary">Simpan Toko</button>
+            </form>
+            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Toko Terdaftar</h4>
+            <ul id="storesList" style="list-style: none; font-size: var(--font-size-sm); max-height: 240px; overflow-y: auto;"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Backup & Export -->
+      <section id="tabBackup" class="tab-content" style="display: none;">
+        <div class="admin-card" style="max-width: 600px;">
+          <h3 style="font-size: var(--font-size-lg); font-weight: 800; margin-bottom: 0.5rem;">Cadangan & Ekspor Data (Backup)</h3>
+          <p style="font-size: var(--font-size-sm); color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
+            Karena paket Supabase Free tidak menyertakan cadangan otomatis point-in-time harian, disarankan untuk mengunduh salinan data katalog secara berkala ke komputer lokal Anda.
+          </p>
+
+          <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button type="button" id="btnExportJson" class="btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Ekspor Data JSON
+            </button>
+            <button type="button" id="btnExportCsv" class="btn-secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              Ekspor Tabel CSV (Excel)
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Item Modal (Add / Edit) with FE-14 In-Browser Resize -->
+  <div id="itemModal" class="modal-dialog" style="max-width: 620px;">
+    <button type="button" id="itemModalClose" class="modal-close" aria-label="Tutup modal">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+    <div class="modal-body" style="padding: 1.75rem;">
+      <h2 id="itemModalTitle" style="font-size: var(--font-size-xl); font-weight: 800; margin-bottom: 1rem;">Tambah Item Katalog</h2>
+
+      <form id="itemForm">
+        <input type="hidden" id="inputItemId">
+
+        <!-- 4 Cascading Dropdowns for Admin Form -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem;">
+          <div class="form-group">
+            <label for="selectMall" class="form-label">Mall *</label>
+            <select id="selectMall" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="selectCategory" class="form-label">Kategori *</label>
+            <select id="selectCategory" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="selectFloor" class="form-label">Lantai *</label>
+            <select id="selectFloor" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="selectStore" class="form-label">Toko *</label>
+            <select id="selectStore" class="form-control" required></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inputName" class="form-label">Nama Barang *</label>
+          <input type="text" id="inputName" class="form-control" placeholder="Contoh: Onitsuka Tiger Mexico 66" minlength="3" maxlength="80" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label for="inputPrice" class="form-label">Estimasi Harga (Rp)</label>
+            <input type="number" id="inputPrice" class="form-control" placeholder="Contoh: 1999000">
+          </div>
+          <div class="form-group" style="justify-content: center;">
+            <label class="form-label">Ketersediaan</label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="checkAvailable" checked style="width: 18px; height: 18px;">
+              Tersedia untuk Jastip
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inputDesc" class="form-label">Deskripsi Singkat (Maks. 200 karakter)</label>
+          <textarea id="inputDesc" class="form-control" rows="2" maxlength="200" placeholder="Keterangan warna, ukuran, atau tips titip..."></textarea>
+        </div>
+
+        <!-- Photo Upload with Client-Side Resize Info (FE-14) -->
+        <div class="form-group">
+          <label class="form-label">Foto Barang</label>
+          <div class="image-upload-box" onclick="document.getElementById('inputImage').click()">
+            <input type="file" id="inputImage" accept="image/*" style="display: none;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 0.5rem; color: var(--blue-600);"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <div style="font-weight: 600; font-size: var(--font-size-sm);">Klik untuk pilih foto barang</div>
+            <div style="font-size: var(--font-size-xs); color: var(--text-muted); margin-top: 0.25rem;">
+              Foto otomatis dikompres di browser menjadi WebP/JPEG (target ≤ 120 KB, max 960px)
+            </div>
+          </div>
+          <div class="image-preview-container">
+            <img id="imagePreview" class="image-preview-thumb" src="" alt="Pratinjau" style="display: none;">
+            <div id="compressStatus" class="image-compress-info"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="button" class="btn-secondary" onclick="document.getElementById('itemModal').classList.remove('open')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan ke Katalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/image-resize.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/admin.js"></script>
+</body>
+</html>
