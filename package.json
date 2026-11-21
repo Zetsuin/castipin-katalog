@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "serve": "vite preview",
     "test:viewports": "node tests/viewport-audit.mjs",
-    "test": "npm run build && node tests/viewport-audit.mjs"
+    "test:functional": "node tests/functional-test.mjs",
+    "test": "npm run build && node tests/viewport-audit.mjs && node tests/functional-test.mjs"
   },
   "devDependencies": {
     "vite": "^6.2.0"

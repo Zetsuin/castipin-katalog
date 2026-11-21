@@ -68,10 +68,20 @@
   --duration-normal: 220ms;
   --duration-slow: 350ms;
 
+  /* Header & Fluid Layout Tokens */
+  --page-pad-x: clamp(20px, 3vw, 56px);
+  --header-row1-h: 88px;
+  --header-row2-h: 72px;
+  --header-bg: #ffffff;
+  --header-border: rgba(0, 0, 0, 0.08);
+  --header-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --grid-gap: 24px;
+  --card-min: 280px;
+
   /* Layout */
-  --container-max: 1800px;
-  --container-wide: 1800px;
-  --header-height: 68px;
+  --container-max: 2200px;
+  --container-wide: 2200px;
+  --header-height: 160px;
 }
 
 /* Reduced motion preference support */

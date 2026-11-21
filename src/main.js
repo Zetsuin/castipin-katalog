@@ -9,11 +9,22 @@ import { config } from './config/config.js';
 
 function initApp() {
   // --- DOM Elements ---
+  const siteHeader = document.getElementById('siteHeader');
   const searchInput = document.getElementById('searchInput');
   const searchClear = document.getElementById('searchClear');
+  const searchInputMobile = document.getElementById('searchInputMobile');
+  const searchClearMobile = document.getElementById('searchClearMobile');
+  const btnMobileFilterTrigger = document.getElementById('btnMobileFilterTrigger');
+  const mobileFilterBadge = document.getElementById('mobileFilterBadge');
+  const headerRow2 = document.getElementById('headerRow2');
+  const mobileSheetClose = document.getElementById('mobileSheetClose');
+  const mobileResetBtn = document.getElementById('mobileResetBtn');
+  const mobileApplyBtn = document.getElementById('mobileApplyBtn');
+  const headerResetBtn = document.getElementById('headerResetBtn');
+  const headerResultsCount = document.getElementById('headerResultsCount');
+  const mobileResultsCount = document.getElementById('mobileResultsCount');
+
   const catalogGrid = document.getElementById('catalogGrid');
-  const resultsCountEl = document.getElementById('resultsCount');
-  const activeChipsEl = document.getElementById('activeChips');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   const loadMoreContainer = document.getElementById('loadMoreContainer');
   const noticeToast = document.getElementById('noticeToast');
@@ -122,34 +133,101 @@ function initApp() {
     }
   });
 
-  // --- Search Input Handling ---
-  if (searchInput) {
-    // Sync initial search from URL
-    if (filterManager.state.q) {
-      searchInput.value = filterManager.state.q;
-      if (searchClear) searchClear.classList.add('visible');
-    }
-
-    searchInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      if (searchClear) {
-        searchClear.classList.toggle('visible', val.length > 0);
-      }
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        filterManager.setSearch(val);
-      }, 250);
-    });
+  // --- Search Input Synchronization & Handling ---
+  function syncSearchValue(val) {
+    if (searchInput && searchInput.value !== val) searchInput.value = val;
+    if (searchInputMobile && searchInputMobile.value !== val) searchInputMobile.value = val;
+    if (searchClear) searchClear.classList.toggle('visible', val.length > 0);
+    if (searchClearMobile) searchClearMobile.classList.toggle('visible', val.length > 0);
   }
 
-  if (searchClear) {
-    searchClear.addEventListener('click', () => {
-      if (searchInput) {
-        searchInput.value = '';
-        searchClear.classList.remove('visible');
-        searchInput.focus();
-      }
-      filterManager.setSearch('');
+  function handleSearchInput(e) {
+    const val = e.target.value;
+    syncSearchValue(val);
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      filterManager.setSearch(val);
+    }, 250);
+  }
+
+  function handleSearchClear() {
+    syncSearchValue('');
+    filterManager.setSearch('');
+    const target = window.innerWidth >= 1024 ? searchInput : searchInputMobile;
+    if (target) target.focus();
+  }
+
+  if (searchInput) {
+    if (filterManager.state.q) searchInput.value = filterManager.state.q;
+    searchInput.addEventListener('input', handleSearchInput);
+  }
+  if (searchInputMobile) {
+    if (filterManager.state.q) searchInputMobile.value = filterManager.state.q;
+    searchInputMobile.addEventListener('input', handleSearchInput);
+  }
+  if (searchClear) searchClear.addEventListener('click', handleSearchClear);
+  if (searchClearMobile) searchClearMobile.addEventListener('click', handleSearchClear);
+
+  if (filterManager.state.q) {
+    syncSearchValue(filterManager.state.q);
+  }
+
+  // Keyboard shortcut '/' to focus search
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      const target = window.innerWidth >= 1024 ? searchInput : searchInputMobile;
+      if (target) target.focus();
+    }
+  });
+
+  // Sticky Header scroll shadow (zero layout shift)
+  if (siteHeader) {
+    window.addEventListener('scroll', () => {
+      siteHeader.classList.toggle('scrolled', window.scrollY > 10);
+    }, { passive: true });
+  }
+
+  // --- Mobile Filter Bottom Sheet Controls ---
+  function openMobileFilterSheet() {
+    if (!headerRow2) return;
+    headerRow2.classList.add('sheet-open');
+    if (backdropOverlay) {
+      backdropOverlay.classList.add('open');
+      backdropOverlay.onclick = closeMobileFilterSheet;
+    }
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMobileFilterSheet() {
+    if (!headerRow2) return;
+    headerRow2.classList.remove('sheet-open');
+    if (backdropOverlay && !detailModal?.classList.contains('open')) {
+      backdropOverlay.classList.remove('open');
+      backdropOverlay.onclick = null;
+    }
+    if (!detailModal?.classList.contains('open')) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  if (btnMobileFilterTrigger) {
+    btnMobileFilterTrigger.addEventListener('click', openMobileFilterSheet);
+  }
+  if (mobileSheetClose) {
+    mobileSheetClose.addEventListener('click', closeMobileFilterSheet);
+  }
+  if (mobileApplyBtn) {
+    mobileApplyBtn.addEventListener('click', closeMobileFilterSheet);
+  }
+  if (mobileResetBtn) {
+    mobileResetBtn.addEventListener('click', () => {
+      resetAllUI();
+    });
+  }
+  if (headerResetBtn) {
+    headerResetBtn.addEventListener('click', () => {
+      resetAllUI();
     });
   }
 
@@ -358,26 +436,35 @@ function initApp() {
     }
   }
 
-  // --- Update Status Bar & Chips ---
+  // --- Update Status Bar, Reset Button, and Count ---
   function updateStatusBar() {
-    if (resultsCountEl) {
-      const shownCount = loadedItems.length;
-      resultsCountEl.innerHTML = `Menampilkan <strong>${shownCount}</strong> dari <strong>${totalItems}</strong> barang`;
+    const shownCount = loadedItems.length;
+    const countHtml = `Menampilkan <strong>${shownCount}</strong> dari <strong>${totalItems}</strong> barang`;
+
+    if (headerResultsCount) {
+      headerResultsCount.innerHTML = countHtml;
+    }
+    if (mobileResultsCount) {
+      mobileResultsCount.innerHTML = countHtml;
     }
 
-    if (activeChipsEl) {
-      filterManager.renderChips(activeChipsEl, (removedKey) => {
-        if (removedKey === 'mall') ddMall.reset(false);
-        else if (removedKey === 'category') ddCategory.reset(false);
-        else if (removedKey === 'floor') ddFloor.reset(false);
-        else if (removedKey === 'store') ddStore.reset(false);
-        else if (removedKey === 'q') {
-          if (searchInput) searchInput.value = '';
-          if (searchClear) searchClear.classList.remove('visible');
-        } else if (removedKey === 'all') {
-          resetAllUI();
-        }
-      });
+    const state = filterManager.getState();
+    const hasFilter = !!(state.mall || state.category || state.floor || state.store);
+    const hasActive = hasFilter || !!state.q;
+
+    if (headerResetBtn) {
+      headerResetBtn.style.display = hasActive ? 'inline-flex' : 'none';
+    }
+
+    if (mobileFilterBadge) {
+      let filterCount = 0;
+      if (state.mall) filterCount++;
+      if (state.category) filterCount++;
+      if (state.floor) filterCount++;
+      if (state.store) filterCount++;
+
+      mobileFilterBadge.style.display = filterCount > 0 ? 'inline-flex' : 'none';
+      mobileFilterBadge.textContent = filterCount;
     }
   }
 
@@ -386,11 +473,9 @@ function initApp() {
     ddCategory.reset(false);
     ddFloor.reset(false);
     ddStore.reset(false);
-    if (searchInput) {
-      searchInput.value = '';
-      if (searchClear) searchClear.classList.remove('visible');
-    }
+    syncSearchValue('');
     filterManager.resetAll();
+    closeMobileFilterSheet();
   }
 
   // --- Product Detail Modal ---
@@ -434,10 +519,14 @@ function initApp() {
     modalClose.addEventListener('click', closeDetailModal);
   }
 
-  // Keyboard Escape to close modal
+  // Keyboard Escape to close modal or mobile filter sheet
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && detailModal && detailModal.classList.contains('open')) {
-      closeDetailModal();
+    if (e.key === 'Escape') {
+      if (headerRow2 && headerRow2.classList.contains('sheet-open')) {
+        closeMobileFilterSheet();
+      } else if (detailModal && detailModal.classList.contains('open')) {
+        closeDetailModal();
+      }
     }
   });
 
