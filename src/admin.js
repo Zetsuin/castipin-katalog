@@ -1,9 +1,13 @@
 /**
- * CastipIn Admin Dashboard Controller
+ * CastipIn Admin Dashboard Controller (ES Module Entry Point)
  * Meets PRD FE-11, FE-14, FE-15 & BE-11
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+import { Api } from './services/api.js';
+import { ImageResizer } from './services/image-resize.js';
+import { config } from './config/config.js';
+
+function initAdmin() {
   // --- Elements ---
   const authContainer = document.getElementById('authContainer');
   const appContainer = document.getElementById('appContainer');
@@ -132,6 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function populateFormDropdowns() {
+    if (!selectMall || !selectCategory) return;
+
     // Populate Malls
     selectMall.innerHTML = '<option value="">-- Pilih Mall --</option>';
     if (selectStoreMall) selectStoreMall.innerHTML = '<option value="">-- Pilih Mall --</option>';
@@ -152,6 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function filterStoresAndFloors() {
+    if (!selectMall || !selectFloor || !selectStore) return;
+
     const selectedMallId = parseInt(selectMall.value);
     const selectedFloor = selectFloor.value;
 
@@ -180,8 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  selectMall.addEventListener('change', filterStoresAndFloors);
-  selectFloor.addEventListener('change', filterStoresAndFloors);
+  if (selectMall) selectMall.addEventListener('change', filterStoresAndFloors);
+  if (selectFloor) selectFloor.addEventListener('change', filterStoresAndFloors);
 
   // --- Render Master Data Tables ---
   function renderMasterTables() {
@@ -245,6 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Load Catalog Items Table ---
   async function loadCatalogItems() {
+    if (!itemsTableBody) return;
     try {
       itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Memuat katalog...</td></tr>';
       const res = await Api.searchItems({ limit: 100, offset: 0 });
@@ -256,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderItemsTable(items) {
+    if (!itemsTableBody) return;
     if (items.length === 0) {
       itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Belum ada item katalog. Klik "Tambah Item Baru" di atas.</td></tr>';
       return;
@@ -263,7 +273,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     itemsTableBody.innerHTML = items
       .map((item) => {
-        const thumbUrl = (item.image && item.image.thumb) || item.image_path || 'assets/img/placeholder.png';
+        const thumbUrl = (item.image && item.image.thumb) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
         const price = item.price_estimate ? `Rp ${Number(item.price_estimate).toLocaleString('id-ID')}` : '-';
         const storeName = item.store ? item.store.name : '-';
         const mallName = item.mall ? item.mall.name : '-';
@@ -491,4 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Boot
   checkSession();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAdmin);
+} else {
+  initAdmin();
+}

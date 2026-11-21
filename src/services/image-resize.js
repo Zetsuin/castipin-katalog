@@ -6,7 +6,7 @@
  * - Iteratively compresses to ensure output is <= 120 KB
  */
 
-const ImageResizer = (() => {
+export const ImageResizer = (() => {
   // Check if browser canvas can encode to WebP
   let _canEncodeWebP = null;
   function canEncodeWebP() {
@@ -120,4 +120,8 @@ const ImageResizer = (() => {
   };
 })();
 
-window.ImageResizer = ImageResizer;
+if (typeof window !== "undefined") {
+  window.ImageResizer = ImageResizer;
+}
+
+export default ImageResizer;

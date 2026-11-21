@@ -3,7 +3,7 @@
  * NOTE: The anon key is a public key intended for browser usage.
  * NEVER place the service_role key here!
  */
-window.CASTIPIN_CONFIG = {
+export const config = {
   // Replace with your real Supabase project URL and anon public key:
   SUPABASE_URL: "https://your-project-id.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_anon_key",
@@ -14,3 +14,10 @@ window.CASTIPIN_CONFIG = {
   // Storage bucket name
   STORAGE_BUCKET: "item-images"
 };
+
+// Global backward compatibility
+if (typeof window !== "undefined") {
+  window.CASTIPIN_CONFIG = config;
+}
+
+export default config;

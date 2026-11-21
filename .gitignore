@@ -1,28 +1,33 @@
-# Dependency & package manager
+# Dependencies
 node_modules/
 
-# Environment & secrets
+# Environment & Secrets (NEVER commit)
 .env
 .env.local
 .env.*.local
 *.pem
 *.key
 
+# Build outputs & caches
+dist/
+dist-ssr/
+.vite/
+*.local
+
 # Documentation (kept local only)
 docs/
 
-# Editor & OS files
-.vscode/
-.idea/
+# Testing & QA outputs
+tests/reports/*
+!tests/reports/.gitkeep
+test-results/
+playwright-report/
+coverage/
+
+# OS & Editor files
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Test artifacts & reports
-qa/reports/*
-!qa/reports/.gitkeep
-
-# Temporary & build outputs
-dist/
-tmp/
+.vscode/
+.idea/
 *.log

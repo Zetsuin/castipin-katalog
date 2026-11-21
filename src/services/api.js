@@ -6,27 +6,29 @@
  * and friendly error detection for paused projects (FE-12).
  */
 
-const Api = (() => {
-  const config = window.CASTIPIN_CONFIG || {};
+import { config } from '../config/config.js';
+
+export const Api = (() => {
+  const cfg = config || (typeof window !== "undefined" ? window.CASTIPIN_CONFIG : {}) || {};
 
   function isConfigured() {
     return (
-      config.SUPABASE_URL &&
-      !config.SUPABASE_URL.includes("your-project-id") &&
-      config.SUPABASE_ANON_KEY &&
-      !config.SUPABASE_ANON_KEY.includes("dummy_anon_key")
+      cfg.SUPABASE_URL &&
+      !cfg.SUPABASE_URL.includes("your-project-id") &&
+      cfg.SUPABASE_ANON_KEY &&
+      !cfg.SUPABASE_ANON_KEY.includes("dummy_anon_key")
     );
   }
 
   function getHeaders(token = null) {
     const headers = {
       "Content-Type": "application/json",
-      "apikey": config.SUPABASE_ANON_KEY
+      "apikey": cfg.SUPABASE_ANON_KEY
     };
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
     } else {
-      headers["Authorization"] = `Bearer ${config.SUPABASE_ANON_KEY}`;
+      headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
     }
     return headers;
   }
@@ -175,7 +177,7 @@ const Api = (() => {
     }
 
     try {
-      const res = await fetch(`${config.SUPABASE_URL}/rest/v1/rpc/search_items`, {
+      const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/search_items`, {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({
@@ -282,7 +284,7 @@ const Api = (() => {
     }
 
     try {
-      const res = await fetch(`${config.SUPABASE_URL}/rest/v1/rpc/get_filter_options`, {
+      const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/get_filter_options`, {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({
@@ -324,7 +326,7 @@ const Api = (() => {
       throw new Error("Email atau kata sandi salah (Gunakan admin@castipin.com / admin123 untuk demo lokal)");
     }
 
-    const res = await fetch(`${config.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ email, password })
@@ -360,13 +362,13 @@ const Api = (() => {
     if (!session) throw new Error("Anda belum login sebagai admin");
 
     const cleanFilename = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}-${filename}`;
-    const uploadUrl = `${config.SUPABASE_URL}/storage/v1/object/${config.STORAGE_BUCKET || 'item-images'}/${cleanFilename}`;
+    const uploadUrl = `${cfg.SUPABASE_URL}/storage/v1/object/${cfg.STORAGE_BUCKET || 'item-images'}/${cleanFilename}`;
 
     const res = await fetch(uploadUrl, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${session.access_token}`,
-        "apikey": config.SUPABASE_ANON_KEY,
+        "apikey": cfg.SUPABASE_ANON_KEY,
         "Content-Type": blob.type
       },
       body: blob
@@ -378,7 +380,7 @@ const Api = (() => {
     }
 
     // Return public URL
-    return `${config.SUPABASE_URL}/storage/v1/object/public/${config.STORAGE_BUCKET || 'item-images'}/${cleanFilename}`;
+    return `${cfg.SUPABASE_URL}/storage/v1/object/public/${cfg.STORAGE_BUCKET || 'item-images'}/${cleanFilename}`;
   }
 
   /**
@@ -398,7 +400,7 @@ const Api = (() => {
     const session = getSession();
     if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
 
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/items`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/items`, {
       method: "POST",
       headers: {
         ...getHeaders(session.access_token),
@@ -431,7 +433,7 @@ const Api = (() => {
     const session = getSession();
     if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
 
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
       method: "PATCH",
       headers: {
         ...getHeaders(session.access_token),
@@ -460,7 +462,7 @@ const Api = (() => {
     const session = getSession();
     if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
 
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
       method: "DELETE",
       headers: getHeaders(session.access_token)
     });
@@ -486,9 +488,9 @@ const Api = (() => {
     }
 
     const [mallsRes, catsRes, storesRes] = await Promise.all([
-      fetch(`${config.SUPABASE_URL}/rest/v1/malls?order=name.asc`, { headers: getHeaders() }),
-      fetch(`${config.SUPABASE_URL}/rest/v1/categories?order=sort_order.asc`, { headers: getHeaders() }),
-      fetch(`${config.SUPABASE_URL}/rest/v1/stores?order=name.asc`, { headers: getHeaders() })
+      fetch(`${cfg.SUPABASE_URL}/rest/v1/malls?order=name.asc`, { headers: getHeaders() }),
+      fetch(`${cfg.SUPABASE_URL}/rest/v1/categories?order=sort_order.asc`, { headers: getHeaders() }),
+      fetch(`${cfg.SUPABASE_URL}/rest/v1/stores?order=name.asc`, { headers: getHeaders() })
     ]);
 
     return {
@@ -509,7 +511,7 @@ const Api = (() => {
       return newMall;
     }
     const session = getSession();
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/malls`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/malls`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ name, slug, is_active: true })
@@ -528,7 +530,7 @@ const Api = (() => {
       return newCat;
     }
     const session = getSession();
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/categories`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/categories`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ name, slug, sort_order: 10 })
@@ -553,7 +555,7 @@ const Api = (() => {
       return newStore;
     }
     const session = getSession();
-    const res = await fetch(`${config.SUPABASE_URL}/rest/v1/stores`, {
+    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/stores`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ mall_id: parseInt(mall_id), floor_label, floor_sort, name, slug, is_active: true })
@@ -592,4 +594,8 @@ const Api = (() => {
   };
 })();
 
-window.Api = Api;
+if (typeof window !== "undefined") {
+  window.Api = Api;
+}
+
+export default Api;

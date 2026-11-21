@@ -29,31 +29,29 @@ Web katalog jastip (jasa titip) mall modern, cepat, minimalis, dan hemat biaya (
 CastipIn_katalog/
 ├── docs/
 │   └── PRD.md                       # Dokumen Spesifikasi Produk (PRD v1.2)
-├── frontend/                        # Aplikasi web frontend (Vanilla HTML/CSS/JS)
-│   ├── index.html                   # Halaman katalog publik
-│   ├── admin/
-│   │   └── index.html               # Halaman admin katalog & master data
-│   └── assets/
-│       ├── css/
-│       │   ├── tokens.css           # Variabel desain warna & tipografi
-│       │   ├── base.css             # Reset & styling dasar
-│       │   └── components.css       # Komponen: dropdown, kartu, modal, admin
-│       ├── js/
-│       │   ├── config.js            # URL & anon key Supabase (publik)
-│       │   ├── api.js               # Klien fetch API Supabase murni
-│       │   ├── dropdown.js          # Komponen dropdown kustom ARIA + bottom sheet
-│       │   ├── filters.js           # Manajemen state filter & sinkronisasi URL
-│       │   ├── image-resize.js      # Utility client-side resize & kompres WebP/JPEG
-│       │   ├── app.js               # Controller utama katalog publik
-│       │   └── admin.js             # Controller halaman admin
-│       ├── fonts/
-│       └── img/
+├── public/
+│   └── favicon.svg              # Logo & favicon aplikasi
+├── src/
+│   ├── config/
+│   │   └── config.js            # Konfigurasi Supabase & nomor WhatsApp
+│   ├── services/
+│   │   ├── api.js               # Klien fetch API Supabase + Offline Mock Database
+│   │   └── image-resize.js      # Utilitas client-side resize & kompresi WebP/JPEG (≤ 120 KB)
+│   ├── components/
+│   │   ├── dropdown.js          # Komponen dropdown kustom ARIA & bottom-sheet mobile
+│   │   └── filters.js           # Filter state manager (15 kombinasi) & sync URL
+│   ├── styles/
+│   │   ├── tokens.css           # Design tokens: warna, tipografi, radius, bayangan
+│   │   ├── base.css             # CSS reset & layout dasar
+│   │   └── components.css       # Styling toolbar, cards, modal, admin UI
+│   ├── main.js                  # Entry script controller untuk katalog publik
+│   └── admin.js                 # Entry script controller untuk halaman admin
 ├── supabase/
 │   ├── schema.sql                   # Skema tabel, foreign key, index, ekstensi
 │   ├── functions.sql                # Stored procedures (search_items, get_filter_options)
 │   ├── policies.sql                 # Row Level Security (RLS) & storage bucket
 │   └── seed.sql                     # Data awal contoh (Mall, Toko, Kategori, Barang)
-├── qa/
+├── tests/
 │   ├── test-plan.md                 # Rencana pengujian fungsional, visual, & keamanan
 │   └── reports/                     # Catatan hasil uji lokal
 ├── .env.example
@@ -93,9 +91,9 @@ Server akan otomatis berjalan dan membuka browser di:
 3. Buat bucket penyimpanan foto di menu **Storage**:
    - Buat bucket bernama `item-images` (centang *Public bucket*).
 4. Buka **Project Settings → API**, salin `Project URL` dan `anon public key`.
-5. Masukkan ke file `frontend/assets/js/config.js`:
+5. Masukkan ke file `src/config/config.js`:
    ```javascript
-   window.CASTIPIN_CONFIG = {
+   export const config = {
      SUPABASE_URL: "https://your-project-id.supabase.co",
      SUPABASE_ANON_KEY: "eyJhbGciOi...",
      WHATSAPP_PHONE: "6281234567890" // Nomor WA tujuan jastip

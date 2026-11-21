@@ -8,7 +8,7 @@
  * - Faceted option count display
  */
 
-class CastipInDropdown {
+export class CastipInDropdown {
   constructor({ containerId, label, defaultText, onChange }) {
     this.container = document.getElementById(containerId);
     if (!this.container) return;
@@ -295,4 +295,8 @@ class CastipInDropdown {
   }
 }
 
-window.CastipInDropdown = CastipInDropdown;
+if (typeof window !== "undefined") {
+  window.CastipInDropdown = CastipInDropdown;
+}
+
+export default CastipInDropdown;

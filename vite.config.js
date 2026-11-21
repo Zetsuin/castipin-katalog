@@ -1,10 +1,18 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'path';
 
 export default defineConfig({
-  root: 'frontend',
   server: {
     port: 5173,
-    host: true, // Listen on 0.0.0.0 for mobile network testing
-    open: true  // Auto open browser
+    host: true,
+    open: true
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        admin: resolve(__dirname, 'admin/index.html')
+      }
+    }
   }
 });

@@ -1,8 +1,13 @@
 /**
- * CastipIn Main Catalog Application Controller
+ * CastipIn Main Catalog Application Controller (ES Module Entry Point)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+import { Api } from './services/api.js';
+import { CastipInDropdown } from './components/dropdown.js';
+import { FilterManager } from './components/filters.js';
+import { config } from './config/config.js';
+
+function initApp() {
   // --- DOM Elements ---
   const searchInput = document.getElementById('searchInput');
   const searchClear = document.getElementById('searchClear');
@@ -51,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function generateWhatsAppLink(item) {
-    const phone = (window.CASTIPIN_CONFIG && window.CASTIPIN_CONFIG.WHATSAPP_PHONE) || '6281234567890';
+    const phone = config.WHATSAPP_PHONE || '6281234567890';
     const storeName = item.store ? item.store.name : '-';
     const mallName = item.mall ? item.mall.name : '-';
     const floor = item.floor || '-';
@@ -179,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Render Skeletons ---
   function renderSkeletons() {
+    if (!catalogGrid) return;
     catalogGrid.innerHTML = '';
     for (let i = 0; i < 6; i++) {
       const sk = document.createElement('div');
@@ -198,7 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Fetch Catalog Items ---
   async function fetchCatalog(isLoadMore = false) {
-    if (isFetching) return;
+    if (isFetching || !catalogGrid) return;
     isFetching = true;
 
     if (!isLoadMore) {
@@ -248,6 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Render Catalog Grid Cards ---
   function renderCatalog(items, isAppend) {
+    if (!catalogGrid) return;
     if (!isAppend && items.length === 0) {
       catalogGrid.innerHTML = `
         <div class="empty-state">
@@ -275,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
       card.className = 'catalog-card animate-in';
       card.style.animationDelay = `${Math.min(index, 8) * 35}ms`;
 
-      const imgUrl = (item.image && (item.image.thumb || item.image.medium)) || item.image_path || 'assets/img/placeholder.png';
+      const imgUrl = (item.image && (item.image.thumb || item.image.medium)) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
       const categoryName = item.category ? item.category.name : 'Jastip';
       const storeName = item.store ? item.store.name : 'Toko';
       const mallName = item.mall ? item.mall.name : '';
@@ -321,6 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Render Error State (FE-12 / Supabase Paused Friendly Message) ---
   function renderErrorState(err) {
+    if (!catalogGrid) return;
     const isPaused = err.isNetworkOrPaused;
     const title = isPaused ? 'Koneksi Database Sedang Istirahat' : 'Gagal Memuat Data';
     const message = isPaused
@@ -389,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function openDetailModal(item) {
     if (!detailModal) return;
 
-    const imgUrl = (item.image && (item.image.medium || item.image.thumb)) || item.image_path || 'assets/img/placeholder.png';
+    const imgUrl = (item.image && (item.image.medium || item.image.thumb)) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
     const storeName = item.store ? item.store.name : '-';
     const mallName = item.mall ? item.mall.name : '';
     const floorText = item.floor ? `Lt. ${item.floor}` : '';
@@ -462,4 +470,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     fetchCatalog(false);
   });
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

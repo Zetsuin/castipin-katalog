@@ -8,7 +8,7 @@
  * - Active filter chips rendering & clearing
  */
 
-class FilterManager {
+export class FilterManager {
   constructor({ onFilterChange, onResetNotice }) {
     this.onFilterChange = onFilterChange || (() => {});
     this.onResetNotice = onResetNotice || (() => {});
@@ -168,4 +168,8 @@ class FilterManager {
   }
 }
 
-window.FilterManager = FilterManager;
+if (typeof window !== "undefined") {
+  window.FilterManager = FilterManager;
+}
+
+export default FilterManager;

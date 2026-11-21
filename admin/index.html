@@ -14,9 +14,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="../assets/css/tokens.css">
-  <link rel="stylesheet" href="../assets/css/base.css">
-  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
   <style>
     .admin-header {
       background-color: var(--surface);
@@ -84,7 +84,7 @@
       </form>
 
       <div style="margin-top: 1.5rem; text-align: center;">
-        <a href="../" style="font-size: var(--font-size-xs); color: var(--text-muted);">← Kembali ke Katalog Publik</a>
+        <a href="/" style="font-size: var(--font-size-xs); color: var(--text-muted);">← Kembali ke Katalog Publik</a>
       </div>
     </div>
   </div>
@@ -102,7 +102,7 @@
           </div>
         </div>
         <div class="header-actions">
-          <a href="../" target="_blank" class="btn-secondary" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
+          <a href="/" target="_blank" class="btn-secondary" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
             Lihat Katalog Publik ↗
           </a>
           <button type="button" id="btnLogout" class="btn-danger" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
@@ -298,10 +298,7 @@
     </div>
   </div>
 
-  <!-- Scripts -->
-  <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/image-resize.js"></script>
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/admin.js"></script>
+  <!-- JavaScript Admin Entry -->
+  <script type="module" src="/src/admin.js"></script>
 </body>
 </html>
