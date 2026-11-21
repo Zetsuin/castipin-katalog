@@ -77,14 +77,18 @@ img, picture, svg {
   border-width: 0;
 }
 
-/* Layout Container */
+/* Layout Containers */
 .container {
   width: 100%;
   max-width: var(--container-max);
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
+  padding-left: clamp(1rem, 2.5vw, 2.25rem);
+  padding-right: clamp(1rem, 2.5vw, 2.25rem);
+}
+
+.container-wide {
+  max-width: var(--container-wide);
 }
 
 @media (max-width: 640px) {

@@ -186,7 +186,7 @@ function initApp() {
   function renderSkeletons() {
     if (!catalogGrid) return;
     catalogGrid.innerHTML = '';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const sk = document.createElement('div');
       sk.className = 'skeleton-card';
       sk.innerHTML = `
