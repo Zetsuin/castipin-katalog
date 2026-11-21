@@ -149,12 +149,21 @@ async function runFunctionalTest() {
       expression: `(() => {
         const modal = document.querySelector('#detailModal');
         const backdrop = document.querySelector('#backdropOverlay');
-        return modal.classList.contains('open') && backdrop.classList.contains('open');
+        const modalZ = parseInt(window.getComputedStyle(modal).zIndex, 10);
+        const backdropZ = parseInt(window.getComputedStyle(backdrop).zIndex, 10);
+        const isAbove = modalZ > backdropZ;
+        return {
+          isOpen: modal.classList.contains('open') && backdrop.classList.contains('open'),
+          modalZ,
+          backdropZ,
+          isAbove
+        };
       })()`,
       returnByValue: true
     });
-    console.log(`   Modal opened: ${modalRes.result.value ? 'PASS' : 'FAIL'}`);
-    if (!modalRes.result.value) throw new Error('Modal open failed');
+    console.log(`   Modal opened: ${modalRes.result.value.isOpen ? 'PASS' : 'FAIL'}`);
+    console.log(`   Modal z-index (${modalRes.result.value.modalZ}) > Backdrop (${modalRes.result.value.backdropZ}): ${modalRes.result.value.isAbove ? 'PASS' : 'FAIL'}`);
+    if (!modalRes.result.value.isOpen || !modalRes.result.value.isAbove) throw new Error('Modal z-index or open failed');
 
     // Close modal via Escape
     await send('Runtime.evaluate', {
