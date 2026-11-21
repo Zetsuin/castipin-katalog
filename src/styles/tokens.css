@@ -69,8 +69,8 @@
   --duration-slow: 350ms;
 
   /* Layout */
-  --container-max: 1440px;
-  --container-wide: 1560px;
+  --container-max: 1800px;
+  --container-wide: 1800px;
   --header-height: 68px;
 }
 

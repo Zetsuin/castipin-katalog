@@ -81,10 +81,8 @@ img, picture, svg {
 .container {
   width: 100%;
   max-width: var(--container-max);
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: clamp(1rem, 2vw, 2.5rem);
-  padding-right: clamp(1rem, 2vw, 2.5rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 3.5rem);
 }
 
 .container-wide {
@@ -93,7 +91,6 @@ img, picture, svg {
 
 @media (max-width: 640px) {
   .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-inline: 1rem;
   }
 }

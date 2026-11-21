@@ -66,6 +66,26 @@
 .header-status {
   display: flex;
   align-items: center;
+  gap: 0.75rem;
+}
+
+.header-coverage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--surface-warm);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+}
+
+@media (max-width: 640px) {
+  .header-coverage-badge {
+    display: none;
+  }
 }
 
 .status-pill {
@@ -113,13 +133,13 @@
 .toolbar-layout {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  flex-wrap: nowrap;
+  gap: clamp(0.625rem, 1.2vw, 1rem);
+  flex-wrap: wrap;
 }
 
 .search-container {
   position: relative;
-  flex: 1 1 320px;
+  flex: 1.2 1 clamp(260px, 24vw, 420px);
   min-width: 220px;
 }
 
@@ -181,13 +201,13 @@
 
 .filters-group {
   display: flex;
-  gap: 0.625rem;
-  flex: 2.8 1 auto;
+  gap: clamp(0.375rem, 0.8vw, 0.625rem);
+  flex: 3 1 clamp(440px, 50vw, 1200px);
   min-width: 0;
 }
 
 /* Tablet & Mobile layout adaptation */
-@media (max-width: 1099px) {
+@media (max-width: 1023px) {
   .toolbar-layout {
     flex-direction: column;
     align-items: stretch;
@@ -575,47 +595,13 @@
 .catalog-section {
   padding: 1rem 0 3rem 0;
   flex: 1;
+  container-type: inline-size;
 }
 
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 1.25rem;
-}
-
-@media (max-width: 1399px) {
-  .catalog-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.25rem;
-  }
-}
-
-@media (max-width: 1023px) {
-  .catalog-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-  }
-}
-
-@media (max-width: 767px) {
-  .catalog-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.875rem;
-  }
-}
-
-@media (max-width: 479px) {
-  .catalog-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
-}
-
-@media (max-width: 339px) {
-  .catalog-grid {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 22cqw, 255px), 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.5rem);
 }
 
 /* Product Card */
@@ -704,23 +690,11 @@
 
 /* Card Content */
 .card-content {
-  padding: 1rem;
+  padding: clamp(0.75rem, 1.2vw, 1rem);
   display: flex;
   flex-direction: column;
   flex: 1;
   gap: 0.375rem;
-}
-
-@media (max-width: 1023px) {
-  .card-content {
-    padding: 0.8125rem;
-  }
-}
-
-@media (max-width: 639px) {
-  .card-content {
-    padding: 0.75rem;
-  }
 }
 
 .card-title {
