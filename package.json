@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "serve": "vite preview"
+    "serve": "vite preview",
+    "test:viewports": "node tests/viewport-audit.mjs",
+    "test": "npm run build && node tests/viewport-audit.mjs"
   },
   "devDependencies": {
     "vite": "^6.2.0"

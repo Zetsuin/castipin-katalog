@@ -186,12 +186,12 @@ function initApp() {
   function renderSkeletons() {
     if (!catalogGrid) return;
     catalogGrid.innerHTML = '';
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const sk = document.createElement('div');
       sk.className = 'skeleton-card';
       sk.innerHTML = `
         <div class="skeleton-img skeleton-box"></div>
-        <div style="padding: 1rem; flex: 1;">
+        <div style="padding: 1rem; flex: 1; display: flex; flex-direction: column; gap: 0.5rem;">
           <div class="skeleton-text skeleton-box" style="width: 40%;"></div>
           <div class="skeleton-text skeleton-box" style="width: 80%; height: 20px;"></div>
           <div class="skeleton-text skeleton-box" style="width: 60%;"></div>
