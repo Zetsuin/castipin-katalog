@@ -8,8 +8,8 @@
 import { spawn } from 'child_process';
 
 const viewports = [
-  { name: 'Mobile XS', width: 360, height: 740, minExpectedCols: 1, maxExpectedCols: 1 },
-  { name: 'Mobile iPhone 14', width: 390, height: 844, minExpectedCols: 1, maxExpectedCols: 1 },
+  { name: 'Mobile XS', width: 360, height: 740, minExpectedCols: 2, maxExpectedCols: 2 },
+  { name: 'Mobile iPhone 14', width: 390, height: 844, minExpectedCols: 2, maxExpectedCols: 2 },
   { name: 'Mobile Large 640px', width: 640, height: 800, minExpectedCols: 2, maxExpectedCols: 2 },
   { name: 'Tablet 768px', width: 768, height: 1024, minExpectedCols: 2, maxExpectedCols: 3 },
   { name: 'Tablet / Laptop 1024px', width: 1024, height: 768, minExpectedCols: 3, maxExpectedCols: 3 },

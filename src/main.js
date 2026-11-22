@@ -191,6 +191,11 @@ function initApp() {
   // --- Mobile Filter Bottom Sheet Controls ---
   function openMobileFilterSheet() {
     if (!headerRow2) return;
+    if (headerRow2.parentElement !== document.body) {
+      document.body.appendChild(headerRow2);
+    }
+    // Force layout recalculation so transform transition animates smoothly
+    void headerRow2.offsetHeight;
     headerRow2.classList.add('sheet-open');
     if (backdropOverlay) {
       backdropOverlay.classList.add('open');
@@ -209,7 +214,25 @@ function initApp() {
     if (!detailModal?.classList.contains('open')) {
       document.body.style.overflow = '';
     }
+    setTimeout(() => {
+      if (!headerRow2.classList.contains('sheet-open') && siteHeader && headerRow2.parentElement !== siteHeader) {
+        siteHeader.appendChild(headerRow2);
+      }
+    }, 280);
   }
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 640 && headerRow2 && siteHeader && headerRow2.parentElement !== siteHeader) {
+      headerRow2.classList.remove('sheet-open');
+      siteHeader.appendChild(headerRow2);
+      if (backdropOverlay && !detailModal?.classList.contains('open')) {
+        backdropOverlay.classList.remove('open');
+      }
+      if (!detailModal?.classList.contains('open')) {
+        document.body.style.overflow = '';
+      }
+    }
+  }, { passive: true });
 
   if (btnMobileFilterTrigger) {
     btnMobileFilterTrigger.addEventListener('click', openMobileFilterSheet);

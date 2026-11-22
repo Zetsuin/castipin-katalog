@@ -116,12 +116,22 @@ async function runFunctionalTest() {
       expression: `(() => {
         const sheet = document.querySelector('#headerRow2');
         const backdrop = document.querySelector('#backdropOverlay');
-        return sheet.classList.contains('sheet-open') && backdrop.classList.contains('open');
+        const sheetZ = parseInt(window.getComputedStyle(sheet).zIndex, 10);
+        const backdropZ = parseInt(window.getComputedStyle(backdrop).zIndex, 10);
+        const isAbove = sheetZ > backdropZ;
+        return {
+          isOpen: sheet.classList.contains('sheet-open') && backdrop.classList.contains('open'),
+          sheetZ,
+          backdropZ,
+          isAbove,
+          inBody: sheet.parentElement === document.body
+        };
       })()`,
       returnByValue: true
     });
-    console.log(`   Sheet open with backdrop: ${sheetOpenRes.result.value ? 'PASS' : 'FAIL'}`);
-    if (!sheetOpenRes.result.value) throw new Error('Sheet open failed');
+    console.log(`   Sheet open with backdrop: ${sheetOpenRes.result.value.isOpen ? 'PASS' : 'FAIL'}`);
+    console.log(`   Sheet z-index (${sheetOpenRes.result.value.sheetZ}) > Backdrop (${sheetOpenRes.result.value.backdropZ}): ${sheetOpenRes.result.value.isAbove ? 'PASS' : 'FAIL'}`);
+    if (!sheetOpenRes.result.value.isOpen || !sheetOpenRes.result.value.isAbove) throw new Error('Sheet open or z-index failed');
 
     // Click Close
     await send('Runtime.evaluate', {
