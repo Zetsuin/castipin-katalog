@@ -92,7 +92,7 @@ async function runAudit() {
           const headerBg = siteHeader ? window.getComputedStyle(siteHeader).backgroundColor : '';
           const row1Height = headerRow1 ? Math.round(headerRow1.getBoundingClientRect().height) : 0;
 
-          const brandIcon = document.querySelector('.brand-icon');
+          const brandIcon = document.querySelector('.brand-logo, .brand-icon');
           const brandIconWidth = brandIcon ? Math.round(brandIcon.getBoundingClientRect().width) : 0;
           const brandIconHeight = brandIcon ? Math.round(brandIcon.getBoundingClientRect().height) : 0;
 

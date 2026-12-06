@@ -18,7 +18,8 @@ export class FilterManager {
       category: null,
       floor: null,
       store: null,
-      q: ''
+      q: '',
+      page: 1
     };
 
     // Label lookup map for chips
@@ -40,6 +41,8 @@ export class FilterManager {
     this.state.floor = params.get('lt') || null;
     this.state.store = params.get('toko') || null;
     this.state.q = params.get('q') || '';
+    const parsedPage = parseInt(params.get('hal'), 10);
+    this.state.page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   }
 
   syncUrl() {
@@ -49,6 +52,7 @@ export class FilterManager {
     if (this.state.floor) params.set('lt', this.state.floor);
     if (this.state.store) params.set('toko', this.state.store);
     if (this.state.q) params.set('q', this.state.q);
+    if (this.state.page > 1) params.set('hal', String(this.state.page));
 
     const query = params.toString();
     const newUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -67,6 +71,7 @@ export class FilterManager {
     if (this.state[key] === value) return;
 
     this.state[key] = value;
+    this.state.page = 1;
     if (label) this.labels[key] = label;
     else if (!value) this.labels[key] = '';
 
@@ -79,8 +84,20 @@ export class FilterManager {
     if (this.state.q === cleanQ) return;
 
     this.state.q = cleanQ;
+    this.state.page = 1;
     this.syncUrl();
     this.onFilterChange(this.state, true);
+  }
+
+  setPage(page, triggerChange = true) {
+    const nextPage = Math.max(1, parseInt(page, 10) || 1);
+    if (this.state.page === nextPage) return;
+
+    this.state.page = nextPage;
+    this.syncUrl();
+    if (triggerChange) {
+      this.onFilterChange(this.state, true);
+    }
   }
 
   resetAll() {
@@ -89,7 +106,8 @@ export class FilterManager {
       category: null,
       floor: null,
       store: null,
-      q: ''
+      q: '',
+      page: 1
     };
     this.labels = { mall: '', category: '', floor: '', store: '' };
     this.syncUrl();

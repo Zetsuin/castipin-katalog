@@ -30,12 +30,8 @@
   <header class="site-header" id="siteHeader">
     <!-- Row 1: Brand, Search, Status -->
     <div class="header-row-1">
-      <a href="/" class="brand" aria-label="CastipIn Katalog Beranda">
-        <div class="brand-icon">C</div>
-        <div class="brand-text">
-          <span class="brand-title">Castip<span>In</span></span>
-          <span class="brand-tagline">Katalog barang & toko jastip</span>
-        </div>
+      <a href="/" class="brand brand-lockup" aria-label="CastipIn Katalog Beranda">
+        <img src="/logo.png" alt="CastipIn" class="brand-logo" width="558" height="200" decoding="async" fetchpriority="high">
       </a>
 
       <!-- Middle: Search Bar (Desktop) -->
@@ -43,18 +39,14 @@
         <span class="search-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </span>
-        <input type="text" id="searchInput" class="search-input" placeholder="Cari barang, toko, mall..." aria-label="Cari barang, toko, mall">
-        <kbd class="search-shortcut" title="Tekan '/' untuk mencari" aria-hidden="true">/</kbd>
-        <button type="button" id="searchClear" class="search-clear" aria-label="Hapus teks pencarian">×</button>
+        <input type="text" id="searchInput" class="search-input" placeholder="Lagi cari apa nih?" aria-label="Cari barang, toko, mall">
+        <button type="button" id="searchClear" class="search-clear" aria-label="Hapus teks pencarian">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
       <!-- Right: Status Pills -->
       <div class="header-status">
-        <span class="header-coverage-badge">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          <span class="badge-text-full">Mall Surabaya & Sekitarnya</span>
-          <span class="badge-text-short">Surabaya</span>
-        </span>
         <span class="status-pill">
           <span class="status-dot"></span>
           <span>Open Jastip</span>
@@ -68,8 +60,10 @@
         <span class="search-icon" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </span>
-        <input type="text" id="searchInputMobile" class="search-input" placeholder="Cari barang, toko, mall..." aria-label="Cari barang, toko, mall (mobile)">
-        <button type="button" id="searchClearMobile" class="search-clear" aria-label="Hapus teks pencarian">×</button>
+        <input type="text" id="searchInputMobile" class="search-input" placeholder="Lagi cari apa nih?" aria-label="Cari barang, toko, mall (mobile)">
+        <button type="button" id="searchClearMobile" class="search-clear" aria-label="Hapus teks pencarian">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
       <button type="button" id="btnMobileFilterTrigger" class="btn-mobile-filter" aria-label="Buka filter katalog">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
@@ -99,13 +93,12 @@
         <div id="ddStore"></div>
       </div>
 
-      <!-- Desktop/Tablet Right Side: Reset Button & Results Count -->
-      <div class="header-row2-right">
+      <!-- Desktop/Tablet Right Side: Reset Button -->
+      <div class="header-row2-right is-empty" id="headerRow2Right">
         <button type="button" id="headerResetBtn" class="btn-reset-filters-text" style="display: none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
           Reset filter
         </button>
-        <div id="headerResultsCount" class="results-count">Menampilkan barang...</div>
       </div>
 
       <!-- Mobile Bottom Sheet Actions (visible only on <640px) -->
@@ -116,11 +109,6 @@
     </div>
   </header>
 
-  <!-- Mobile Results Bar (visible only on < 640px) -->
-  <div class="mobile-results-bar">
-    <div id="mobileResultsCount" class="results-count">Menampilkan barang...</div>
-  </div>
-
   <!-- Main Catalog Grid Section -->
   <main class="catalog-section">
     <div class="catalog-wrapper">
@@ -128,13 +116,23 @@
         <!-- Rendered by JavaScript -->
       </div>
 
-      <!-- Load More Pagination Button -->
+      <!-- Progressive Infinite Scroll Sentinel & Subtle Loader -->
+      <div id="catalogSentinel" class="catalog-sentinel" aria-hidden="true"></div>
+      <div id="scrollLoadingIndicator" class="scroll-loading" style="display: none;" aria-live="polite">
+        <span class="scroll-spinner" aria-hidden="true"></span>
+        <span>Memuat barang lainnya...</span>
+      </div>
+
+      <!-- Fallback / Retry Load More Button -->
       <div id="loadMoreContainer" class="load-more-container" style="display: none;">
         <button type="button" id="loadMoreBtn" class="btn-load-more">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
           Muat Lebih Banyak
         </button>
       </div>
+
+      <!-- Mobile Per-Page Pagination (< 640px / mobile devices) -->
+      <nav id="mobilePagination" class="mobile-pagination" aria-label="Navigasi halaman katalog" style="display: none;"></nav>
     </div>
   </main>
 

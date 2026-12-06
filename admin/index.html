@@ -17,57 +17,19 @@
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/components.css">
-  <style>
-    .admin-header {
-      background-color: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 0;
-      margin-bottom: 1.5rem;
-    }
-    .auth-wrapper {
-      min-height: 80vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-    }
-    .login-box {
-      width: 100%;
-      max-width: 400px;
-    }
-    .table-container {
-      overflow-x: auto;
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      font-size: var(--font-size-sm);
-    }
-    th {
-      background-color: var(--surface-warm);
-      padding: 0.875rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      border-bottom: 1px solid var(--border);
-    }
-  </style>
 </head>
 <body>
 
   <!-- 1. Authentication View (Login Form) -->
   <div id="authContainer" class="auth-wrapper" style="display: none;">
     <div class="admin-card login-box">
-      <div style="text-align: center; margin-bottom: 1.5rem;">
-        <div class="brand-icon" style="margin: 0 auto 0.75rem;">C</div>
-        <h1 style="font-size: var(--font-size-xl); font-weight: 800; color: var(--blue-600);">Admin CastipIn</h1>
-        <p style="font-size: var(--font-size-xs); color: var(--text-muted);">Masuk untuk mengelola katalog jastip mall</p>
+      <div class="admin-login-header">
+        <img src="/logo.png" alt="CastipIn" class="admin-login-logo" width="558" height="200">
+        <h1 class="admin-login-title">Admin CastipIn</h1>
+        <p class="admin-login-subtitle">Masuk untuk mengelola katalog jastip mall</p>
       </div>
 
-      <div id="loginError" style="color: #DC2626; font-size: var(--font-size-xs); margin-bottom: 1rem; text-align: center; font-weight: 600;"></div>
+      <div id="loginError" class="form-error-text" role="alert"></div>
 
       <form id="loginForm">
         <div class="form-group">
@@ -94,18 +56,18 @@
     <!-- Admin Header -->
     <header class="admin-header">
       <div class="container container-wide header-inner">
-        <div class="brand">
-          <div class="brand-icon">C</div>
+        <div class="brand brand-admin">
+          <img src="/logo.png" alt="CastipIn" class="brand-logo brand-logo-admin" width="558" height="200">
           <div class="brand-text">
-            <span class="brand-title">Castip<span>In</span> Admin</span>
+            <span class="brand-title brand-title-admin">Admin</span>
             <span id="adminUserEmail" class="brand-tagline">admin@castipin.com</span>
           </div>
         </div>
         <div class="header-actions">
-          <a href="/" target="_blank" class="btn-secondary" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">
             Lihat Katalog Publik ↗
           </a>
-          <button type="button" id="btnLogout" class="btn-danger" style="font-size: var(--font-size-xs); min-height: 36px; padding: 0 0.875rem;">
+          <button type="button" id="btnLogout" class="btn-danger btn-sm">
             Keluar
           </button>
         </div>
@@ -122,10 +84,10 @@
 
       <!-- TAB 1: Item Katalog -->
       <section id="tabItems" class="tab-content" style="display: block;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+        <div class="admin-section-header">
           <div>
-            <h2 style="font-size: var(--font-size-xl); font-weight: 800;">Daftar Item Katalog</h2>
-            <p style="font-size: var(--font-size-xs); color: var(--text-muted);">Kelola barang jastip yang tampil di katalog publik</p>
+            <h2 class="admin-section-title">Daftar Item Katalog</h2>
+            <p class="admin-section-subtitle">Kelola barang jastip yang tampil di katalog publik</p>
           </div>
           <button type="button" id="btnOpenAddItem" class="btn-primary">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -134,10 +96,10 @@
         </div>
 
         <div class="table-container">
-          <table>
+          <table class="admin-table">
             <thead>
               <tr>
-                <th style="width: 70px;">Foto</th>
+                <th style="width: 72px;">Foto</th>
                 <th>Nama Barang</th>
                 <th>Kategori</th>
                 <th>Lokasi & Toko</th>
@@ -155,33 +117,33 @@
 
       <!-- TAB 2: Master Data -->
       <section id="tabMaster" class="tab-content" style="display: none;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+        <div class="admin-master-grid">
           <!-- Add Mall -->
           <div class="admin-card">
-            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Mall Baru</h3>
-            <form id="formAddMall" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.75rem;">Tambah Mall Baru</h3>
+            <form id="formAddMall" class="admin-inline-form">
               <input type="text" id="inputMallName" class="form-control" placeholder="Contoh: Central Park" required>
               <button type="submit" class="btn-primary" style="white-space: nowrap;">Simpan</button>
             </form>
-            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Mall</h4>
-            <ul id="mallsList" style="list-style: none; font-size: var(--font-size-sm); max-height: 200px; overflow-y: auto;"></ul>
+            <h4 class="admin-list-heading">Daftar Mall</h4>
+            <ul id="mallsList" class="admin-list"></ul>
           </div>
 
           <!-- Add Category -->
           <div class="admin-card">
-            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Kategori</h3>
-            <form id="formAddCategory" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.75rem;">Tambah Kategori</h3>
+            <form id="formAddCategory" class="admin-inline-form">
               <input type="text" id="inputCategoryName" class="form-control" placeholder="Contoh: Mainan Anak" required>
               <button type="submit" class="btn-primary" style="white-space: nowrap;">Simpan</button>
             </form>
-            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Kategori</h4>
-            <ul id="catsList" style="list-style: none; font-size: var(--font-size-sm); max-height: 200px; overflow-y: auto;"></ul>
+            <h4 class="admin-list-heading">Daftar Kategori</h4>
+            <ul id="catsList" class="admin-list"></ul>
           </div>
 
           <!-- Add Store -->
-          <div class="admin-card" style="grid-column: 1 / -1;">
-            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.5rem;">Tambah Toko Baru</h3>
-            <form id="formAddStore" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) 120px; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div class="admin-card admin-master-card-full">
+            <h3 style="font-size: var(--font-size-base); font-weight: 700; margin-bottom: 0.75rem;">Tambah Toko Baru</h3>
+            <form id="formAddStore" class="admin-store-form">
               <select id="selectStoreMall" class="form-control" required>
                 <option value="">-- Pilih Mall --</option>
               </select>
@@ -189,8 +151,8 @@
               <input type="text" id="inputStoreName" class="form-control" placeholder="Nama Toko (cth: H&M)" required>
               <button type="submit" class="btn-primary">Simpan Toko</button>
             </form>
-            <h4 style="font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Daftar Toko Terdaftar</h4>
-            <ul id="storesList" style="list-style: none; font-size: var(--font-size-sm); max-height: 240px; overflow-y: auto;"></ul>
+            <h4 class="admin-list-heading">Daftar Toko Terdaftar</h4>
+            <ul id="storesList" class="admin-list" style="max-height: 240px;"></ul>
           </div>
         </div>
       </section>
@@ -254,7 +216,7 @@
           <input type="text" id="inputName" class="form-control" placeholder="Contoh: Onitsuka Tiger Mexico 66" minlength="3" maxlength="80" required>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="modal-grid-2">
           <div class="form-group">
             <label for="inputPrice" class="form-label">Estimasi Harga (Rp)</label>
             <input type="number" id="inputPrice" class="form-control" placeholder="Contoh: 1999000">
@@ -276,7 +238,7 @@
         <!-- Photo Upload with Client-Side Resize Info (FE-14) -->
         <div class="form-group">
           <label class="form-label">Foto Barang</label>
-          <div class="image-upload-box" onclick="document.getElementById('inputImage').click()">
+          <div class="image-upload-box" id="imageUploadBox">
             <input type="file" id="inputImage" accept="image/*" style="display: none;">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 0.5rem; color: var(--blue-600);"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
             <div style="font-weight: 600; font-size: var(--font-size-sm);">Klik untuk pilih foto barang</div>
@@ -290,13 +252,16 @@
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
-          <button type="button" class="btn-secondary" onclick="document.getElementById('itemModal').classList.remove('open')">Batal</button>
+        <div class="modal-actions">
+          <button type="button" id="itemModalCancel" class="btn-secondary">Batal</button>
           <button type="submit" class="btn-primary">Simpan ke Katalog</button>
         </div>
       </form>
     </div>
   </div>
+
+  <!-- Global Backdrop Overlay -->
+  <div id="backdropOverlay" class="backdrop-overlay"></div>
 
   <!-- JavaScript Admin Entry -->
   <script type="module" src="/src/admin.js"></script>

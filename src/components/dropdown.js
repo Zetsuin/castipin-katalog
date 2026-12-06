@@ -9,9 +9,13 @@
  */
 
 export class CastipInDropdown {
+  static instances = new Set();
+
   constructor({ containerId, label, defaultText, onChange }) {
     this.container = document.getElementById(containerId);
     if (!this.container) return;
+
+    CastipInDropdown.instances.add(this);
 
     this.label = label;
     this.defaultText = defaultText;
@@ -92,10 +96,17 @@ export class CastipInDropdown {
 
     // Close on click outside (desktop)
     document.addEventListener('click', (e) => {
-      if (this.isOpen && !this.container.contains(e.target)) {
+      if (this.isOpen && !this.container.contains(e.target) && !this.menu.contains(e.target)) {
         this.close();
       }
     });
+
+    // Restore menu to container if resized from mobile to desktop
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 640 && this.menu.parentElement !== this.container) {
+        this.container.appendChild(this.menu);
+      }
+    }, { passive: true });
   }
 
   setOptions(options, preserveSelection = true) {
@@ -126,11 +137,7 @@ export class CastipInDropdown {
         <div class="sheet-handle"></div>
         <div class="sheet-title" style="margin-top:0.75rem">Pilih ${this.label}</div>
       </div>
-      <button type="button" class="sheet-close" aria-label="Tutup">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
     `;
-    sheetHeader.querySelector('.sheet-close').addEventListener('click', () => this.close());
     this.menu.appendChild(sheetHeader);
 
     // Default "Semua ..." option
@@ -223,8 +230,19 @@ export class CastipInDropdown {
 
   open() {
     // Close other dropdowns
+    CastipInDropdown.instances.forEach((inst) => {
+      if (inst !== this && inst.isOpen) {
+        inst.close();
+      }
+    });
     document.querySelectorAll('.dropdown-menu.open').forEach((m) => m.classList.remove('open'));
     document.querySelectorAll('.dropdown-trigger[aria-expanded="true"]').forEach((t) => t.setAttribute('aria-expanded', 'false'));
+
+    const isMobile = window.innerWidth < 640;
+    if (isMobile && this.menu.parentElement !== document.body) {
+      document.body.appendChild(this.menu);
+      void this.menu.offsetHeight;
+    }
 
     this.isOpen = true;
     this.trigger.setAttribute('aria-expanded', 'true');
@@ -232,7 +250,7 @@ export class CastipInDropdown {
 
     // Show backdrop for mobile
     const backdrop = document.getElementById('backdropOverlay');
-    if (backdrop && window.innerWidth < 640) {
+    if (backdrop && isMobile) {
       backdrop.classList.add('open');
       backdrop.onclick = () => this.close();
       document.body.style.overflow = 'hidden';
@@ -246,10 +264,27 @@ export class CastipInDropdown {
     this.focusedIndex = -1;
     this.clearFocusHighlight();
 
+    if (this.menu.parentElement !== this.container) {
+      setTimeout(() => {
+        if (!this.isOpen && this.menu.parentElement !== this.container) {
+          this.container.appendChild(this.menu);
+        }
+      }, 240);
+    }
+
     const backdrop = document.getElementById('backdropOverlay');
     if (backdrop) {
-      backdrop.classList.remove('open');
-      document.body.style.overflow = '';
+      const filterSheetOpen = document.querySelector('#headerRow2.sheet-open');
+      const modalOpen = document.querySelector('#detailModal.open');
+      if (filterSheetOpen) {
+        backdrop.classList.add('open');
+        backdrop.onclick = () => document.getElementById('mobileSheetClose')?.click();
+        document.body.style.overflow = 'hidden';
+      } else if (!modalOpen) {
+        backdrop.classList.remove('open');
+        backdrop.onclick = null;
+        document.body.style.overflow = '';
+      }
     }
   }
 

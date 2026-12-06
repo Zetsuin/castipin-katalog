@@ -27,6 +27,9 @@ function initAdmin() {
   const btnOpenAddItem = document.getElementById('btnOpenAddItem');
   const itemModal = document.getElementById('itemModal');
   const itemModalClose = document.getElementById('itemModalClose');
+  const itemModalCancel = document.getElementById('itemModalCancel');
+  const backdropOverlay = document.getElementById('backdropOverlay');
+  const imageUploadBox = document.getElementById('imageUploadBox');
   const itemForm = document.getElementById('itemForm');
   const itemModalTitle = document.getElementById('itemModalTitle');
 
@@ -195,19 +198,19 @@ function initAdmin() {
   function renderMasterTables() {
     if (mallsList) {
       mallsList.innerHTML = masterData.malls
-        .map((m) => `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span>${m.name}</span> <span class="option-badge">ID: ${m.id}</span></li>`)
+        .map((m) => `<li><span>${m.name}</span> <span class="option-badge">ID: ${m.id}</span></li>`)
         .join('');
     }
     if (catsList) {
       catsList.innerHTML = masterData.categories
-        .map((c) => `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span>${c.name}</span> <span class="option-badge">ID: ${c.id}</span></li>`)
+        .map((c) => `<li><span>${c.name}</span> <span class="option-badge">ID: ${c.id}</span></li>`)
         .join('');
     }
     if (storesList) {
       storesList.innerHTML = masterData.stores
         .map((s) => {
           const m = masterData.malls.find((x) => x.id === s.mall_id);
-          return `<li style="padding:0.35rem 0; display:flex; justify-content:space-between"><span><strong>${s.name}</strong> - ${m ? m.name : ''} (Lt. ${s.floor_label})</span></li>`;
+          return `<li><span><strong>${s.name}</strong> — ${m ? m.name : ''} (Lt. ${s.floor_label})</span></li>`;
         })
         .join('');
     }
@@ -255,19 +258,19 @@ function initAdmin() {
   async function loadCatalogItems() {
     if (!itemsTableBody) return;
     try {
-      itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Memuat katalog...</td></tr>';
+      itemsTableBody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">Memuat katalog...</td></tr>';
       const res = await Api.searchItems({ limit: 100, offset: 0 });
       allCatalogItems = res.items || [];
       renderItemsTable(allCatalogItems);
     } catch (err) {
-      itemsTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:red; padding: 2rem;">Error: ${err.message}</td></tr>`;
+      itemsTableBody.innerHTML = `<tr><td colspan="7" class="table-empty-cell" style="color:var(--danger-text);">Error: ${err.message}</td></tr>`;
     }
   }
 
   function renderItemsTable(items) {
     if (!itemsTableBody) return;
     if (items.length === 0) {
-      itemsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">Belum ada item katalog. Klik "Tambah Item Baru" di atas.</td></tr>';
+      itemsTableBody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">Belum ada item katalog. Klik "Tambah Item Baru" di atas.</td></tr>';
       return;
     }
 
@@ -278,20 +281,20 @@ function initAdmin() {
         const storeName = item.store ? item.store.name : '-';
         const mallName = item.mall ? item.mall.name : '-';
         const statusBadge = item.is_available
-          ? '<span style="color:#10B981; font-weight:700;">Tersedia</span>'
-          : '<span style="color:#EF4444; font-weight:700;">Habis</span>';
+          ? '<span class="status-badge status-badge-available">Tersedia</span>'
+          : '<span class="status-badge status-badge-unavailable">Habis</span>';
 
         return `
-          <tr style="border-bottom: 1px solid var(--border);">
-            <td style="padding: 0.75rem;"><img src="${thumbUrl}" style="width: 50px; height: 38px; object-fit: cover; border-radius: 6px;"></td>
-            <td style="padding: 0.75rem; font-weight: 700;">${item.name}</td>
-            <td style="padding: 0.75rem;">${item.category ? item.category.name : '-'}</td>
-            <td style="padding: 0.75rem;">${storeName} (${mallName}, Lt. ${item.floor})</td>
-            <td style="padding: 0.75rem; font-weight: 600;">${price}</td>
-            <td style="padding: 0.75rem;">${statusBadge}</td>
-            <td style="padding: 0.75rem; text-align: right;">
-              <button class="btn-secondary btn-edit-item" data-id="${item.id}" style="padding:0.25rem 0.6rem; min-height:32px; font-size:12px;">Edit</button>
-              <button class="btn-danger btn-delete-item" data-id="${item.id}" style="padding:0.25rem 0.6rem; min-height:32px; font-size:12px;">Hapus</button>
+          <tr>
+            <td><img src="${thumbUrl}" alt="${item.name}" class="admin-table-thumb"></td>
+            <td style="font-weight: 700;">${item.name}</td>
+            <td>${item.category ? item.category.name : '-'}</td>
+            <td>${storeName} (${mallName}, Lt. ${item.floor})</td>
+            <td class="admin-table-price">${price}</td>
+            <td>${statusBadge}</td>
+            <td class="admin-table-actions">
+              <button type="button" class="btn-secondary btn-sm btn-edit-item" data-id="${item.id}">Edit</button>
+              <button type="button" class="btn-danger btn-sm btn-delete-item" data-id="${item.id}">Hapus</button>
             </td>
           </tr>
         `;
@@ -325,6 +328,26 @@ function initAdmin() {
     });
   }
 
+  function openItemModal() {
+    if (!itemModal) return;
+    itemModal.classList.add('open');
+    if (backdropOverlay) {
+      backdropOverlay.classList.add('open');
+      backdropOverlay.onclick = closeItemModal;
+    }
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeItemModal() {
+    if (!itemModal) return;
+    itemModal.classList.remove('open');
+    if (backdropOverlay) {
+      backdropOverlay.classList.remove('open');
+      backdropOverlay.onclick = null;
+    }
+    document.body.style.overflow = '';
+  }
+
   function openAddItemModal() {
     itemModalTitle.textContent = 'Tambah Item Katalog';
     inputItemId.value = '';
@@ -334,7 +357,7 @@ function initAdmin() {
     imagePreview.style.display = 'none';
     compressStatus.textContent = '';
     filterStoresAndFloors();
-    itemModal.classList.add('open');
+    openItemModal();
   }
 
   function openEditItemModal(item) {
@@ -370,14 +393,23 @@ function initAdmin() {
       compressStatus.textContent = '';
     }
 
-    itemModal.classList.add('open');
+    openItemModal();
   }
 
   if (itemModalClose) {
-    itemModalClose.addEventListener('click', () => {
-      itemModal.classList.remove('open');
-    });
+    itemModalClose.addEventListener('click', closeItemModal);
   }
+  if (itemModalCancel) {
+    itemModalCancel.addEventListener('click', closeItemModal);
+  }
+  if (imageUploadBox && inputImage) {
+    imageUploadBox.addEventListener('click', () => inputImage.click());
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && itemModal && itemModal.classList.contains('open')) {
+      closeItemModal();
+    }
+  });
 
   // Handle Client-side Image Resize (FE-14)
   if (inputImage) {
@@ -444,7 +476,7 @@ function initAdmin() {
         } else {
           await Api.adminCreateItem(payload);
         }
-        itemModal.classList.remove('open');
+        closeItemModal();
         await loadCatalogItems();
       } catch (err) {
         alert(`Gagal menyimpan: ${err.message}`);

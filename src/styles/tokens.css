@@ -5,7 +5,7 @@
 
 :root {
   /* Color Palette */
-  --bg: #FFF8F2;             /* Warm cream page background */
+  --bg: #FFEFF4;             /* Soft pink canvas background */
   --surface: #FFFFFF;        /* Pure white for cards, modals, dropdowns */
   --surface-warm: #FFF1E6;   /* Soft warm tint for toolbar, placeholders */
   --surface-subtle: #FDF4EC; /* Subtle background for table rows & inputs */
@@ -23,21 +23,30 @@
   --blue-100: #E4EDF8;       /* Filter chips, category badges */
   --blue-50:  #F0F5FC;       /* Very soft blue tint */
 
+  /* Border & Neutral Helpers */
+  --border-hover: #D5C7B8;   /* Interactive border hover */
+
   /* Accent Pink (10%) */
   --pink-500: #E8638A;       /* Accent pink: hover borders, active indicator, icons */
   --pink-600: #C93F6B;       /* High-contrast pink for text / accessible icons */
+  --pink-700: #A82E57;       /* Hover text pink (>= 4.5:1 on pink-100) */
   --pink-100: #FDE8EE;       /* Soft pink background tint */
   --pink-50:  #FFF5F8;
 
-  /* WhatsApp Green */
-  --wa-green: #25D366;
-  --wa-hover: #20BD5A;
-  --wa-dark:  #128C7E;
+  /* WhatsApp Green (WCAG AA >= 4.5:1 with white text) */
+  --wa-green: #16803F;
+  --wa-hover: #126934;
+  --wa-dark:  #0F592C;
+  --wa-dot:   #25D366;
 
   /* Feedback Colors */
-  --status-available: #10B981;
-  --status-unavailable: #EF4444;
-  --status-warning: #F59E0B;
+  --status-available: #059669;
+  --status-available-bg: #D1FAE5;
+  --status-unavailable: #DC2626;
+  --status-warning: #D97706;
+  --danger-text: #B91C1C;
+  --danger-bg: #FEE2E2;
+  --danger-bg-hover: #FECACA;
 
   /* Typography */
   --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -63,25 +72,25 @@
   --shadow-card-hover: 0 14px 28px -6px rgba(232, 99, 138, 0.15), 0 6px 14px -3px rgba(47, 95, 167, 0.08);
 
   /* Transitions */
-  --ease-spring: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-normal: 220ms;
   --duration-slow: 350ms;
 
   /* Header & Fluid Layout Tokens */
   --page-pad-x: clamp(20px, 3vw, 56px);
-  --header-row1-h: 88px;
-  --header-row2-h: 72px;
-  --header-bg: #ffffff;
-  --header-border: rgba(0, 0, 0, 0.08);
-  --header-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --header-row1-h: 80px;
+  --header-row2-h: 64px;
+  --header-bg: rgba(255, 255, 255, 0.80);
+  --header-border: rgba(45, 42, 50, 0.08);
+  --header-shadow: 0 4px 20px rgba(45, 42, 50, 0.06);
   --grid-gap: 24px;
   --card-min: 280px;
 
   /* Layout */
   --container-max: 2200px;
   --container-wide: 2200px;
-  --header-height: 160px;
+  --header-height: 144px;
 }
 
 /* Reduced motion preference support */

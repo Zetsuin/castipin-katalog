@@ -21,12 +21,14 @@ function initApp() {
   const mobileResetBtn = document.getElementById('mobileResetBtn');
   const mobileApplyBtn = document.getElementById('mobileApplyBtn');
   const headerResetBtn = document.getElementById('headerResetBtn');
-  const headerResultsCount = document.getElementById('headerResultsCount');
-  const mobileResultsCount = document.getElementById('mobileResultsCount');
+  const headerRow2Right = document.getElementById('headerRow2Right');
 
   const catalogGrid = document.getElementById('catalogGrid');
+  const catalogSentinel = document.getElementById('catalogSentinel');
+  const scrollLoadingIndicator = document.getElementById('scrollLoadingIndicator');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   const loadMoreContainer = document.getElementById('loadMoreContainer');
+  const mobilePagination = document.getElementById('mobilePagination');
   const noticeToast = document.getElementById('noticeToast');
   const noticeToastText = document.getElementById('noticeToastText');
 
@@ -44,12 +46,54 @@ function initApp() {
   const modalWaBtn = document.getElementById('modalWaBtn');
 
   // --- State Variables ---
-  let currentPage = 0;
-  const PAGE_SIZE = 24;
+  const MOBILE_PAGE_SIZE = 10;
   let totalItems = 0;
   let loadedItems = [];
   let isFetching = false;
+  let latestRequestId = 0;
   let searchDebounceTimer = null;
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function isMobilePaginationMode() {
+    const w = window.innerWidth;
+    if (w < 640) return true;
+    if (w < 1024 && Math.min(w, window.innerHeight) < 640) {
+      return window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPod/i.test(navigator.userAgent);
+    }
+    return false;
+  }
+
+  let wasMobilePagination = isMobilePaginationMode();
+
+  function getGridColumnCount() {
+    if (catalogGrid) {
+      const tpl = window.getComputedStyle(catalogGrid).gridTemplateColumns;
+      if (tpl && tpl !== 'none') {
+        const count = tpl.split(' ').filter((c) => c.trim().length > 0).length;
+        if (count > 0) return count;
+      }
+    }
+    const w = window.innerWidth;
+    if (w < 640) return 2;
+    if (w < 1024) return 2;
+    if (w < 1440) return 3;
+    if (w < 1800) return 4;
+    if (w < 2560) return 5;
+    return 8;
+  }
+
+  function getInitialBatchSize() {
+    const cols = getGridColumnCount();
+    const cardHeight = window.innerWidth < 640 ? 290 : 425;
+    const availH = Math.max(320, window.innerHeight - 150);
+    const visibleRows = Math.max(2, Math.ceil(availH / cardHeight) + 1);
+    return Math.min(20, Math.max(8, cols * visibleRows));
+  }
+
+  function getScrollBatchSize() {
+    const cols = getGridColumnCount();
+    return Math.max(8, cols * 2);
+  }
 
   // --- Helper Functions ---
   function showToast(message) {
@@ -86,8 +130,7 @@ function initApp() {
 
   // --- Initialize Filter Manager ---
   const filterManager = new FilterManager({
-    onFilterChange: (state, isUserAction) => {
-      currentPage = 0;
+    onFilterChange: () => {
       fetchCatalog(false);
       fetchOptions();
     }
@@ -207,6 +250,9 @@ function initApp() {
   function closeMobileFilterSheet() {
     if (!headerRow2) return;
     headerRow2.classList.remove('sheet-open');
+    [ddMall, ddCategory, ddFloor, ddStore].forEach((dd) => {
+      if (dd.isOpen) dd.close();
+    });
     if (backdropOverlay && !detailModal?.classList.contains('open')) {
       backdropOverlay.classList.remove('open');
       backdropOverlay.onclick = null;
@@ -231,6 +277,12 @@ function initApp() {
       if (!detailModal?.classList.contains('open')) {
         document.body.style.overflow = '';
       }
+    }
+
+    const nowMobilePagination = isMobilePaginationMode();
+    if (nowMobilePagination !== wasMobilePagination) {
+      wasMobilePagination = nowMobilePagination;
+      fetchCatalog(false);
     }
   }, { passive: true });
 
@@ -283,11 +335,168 @@ function initApp() {
     }
   }
 
+  // --- Scroll-Reveal Observer for Ordered Row Stagger (Bidirectional) ---
+  let revealRafId = 0;
+  const REVEAL_BOTTOM_OFFSET = 48;
+
+  function sortCardsByGridPosition(cards) {
+    return [...cards].sort((a, b) => {
+      const rectA = a.getBoundingClientRect();
+      const rectB = b.getBoundingClientRect();
+      const rowDiff = Math.round(rectA.top / 24) - Math.round(rectB.top / 24);
+      return rowDiff !== 0 ? rowDiff : rectA.left - rectB.left;
+    });
+  }
+
+  function revealCardsOrdered(cards) {
+    if (!cards.length) return;
+    const sorted = sortCardsByGridPosition(cards);
+
+    let currentRowKey = null;
+    let rowIdx = -1;
+    let colIdx = 0;
+
+    sorted.forEach((card) => {
+      const rect = card.getBoundingClientRect();
+      const rowKey = Math.round(rect.top / 24);
+      if (rowKey !== currentRowKey) {
+        currentRowKey = rowKey;
+        rowIdx += 1;
+        colIdx = 0;
+      } else {
+        colIdx += 1;
+      }
+
+      if (card._revealTimer) {
+        clearTimeout(card._revealTimer);
+        card._revealTimer = 0;
+      }
+
+      // Cards already scrolled completely above the viewport reveal instantly
+      if (rect.bottom < 0) {
+        card.style.transitionDelay = '';
+        card.classList.remove('reveal-pending');
+        return;
+      }
+
+      const delay = Math.min((colIdx * 45) + (rowIdx * 35), 240);
+      card.style.transitionDelay = `${delay}ms`;
+      card.classList.remove('reveal-pending');
+      card._revealTimer = setTimeout(() => {
+        card.style.transitionDelay = '';
+        card._revealTimer = 0;
+      }, 480);
+    });
+  }
+
+  function hideCardsOrdered(cards) {
+    if (!cards.length) return;
+    const sorted = sortCardsByGridPosition(cards);
+
+    let currentRowKey = null;
+    let colIdx = 0;
+
+    sorted.forEach((card) => {
+      const rect = card.getBoundingClientRect();
+      const rowKey = Math.round(rect.top / 24);
+      if (rowKey !== currentRowKey) {
+        currentRowKey = rowKey;
+        colIdx = 0;
+      } else {
+        colIdx += 1;
+      }
+
+      if (card._revealTimer) {
+        clearTimeout(card._revealTimer);
+        card._revealTimer = 0;
+      }
+
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const delay = rect.top > vh + 40 ? 0 : Math.min(colIdx * 25, 100);
+      card.style.transitionDelay = delay ? `${delay}ms` : '';
+      card.classList.add('reveal-pending');
+      if (delay) {
+        card._revealTimer = setTimeout(() => {
+          card.style.transitionDelay = '';
+          card._revealTimer = 0;
+        }, 360);
+      }
+    });
+  }
+
+  function sweepCardsOnScroll() {
+    revealRafId = 0;
+    if (!catalogGrid) return;
+    const cards = catalogGrid.querySelectorAll('.catalog-card');
+    if (!cards.length) return;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const bottomCutoff = vh - REVEAL_BOTTOM_OFFSET;
+
+    const toReveal = [];
+    const toHide = [];
+
+    cards.forEach((card) => {
+      if (card.classList.contains('animate-in')) return;
+      const rect = card.getBoundingClientRect();
+      const isPending = card.classList.contains('reveal-pending');
+
+      if (isPending && rect.top < bottomCutoff) {
+        toReveal.push(card);
+      } else if (!isPending && rect.top >= bottomCutoff) {
+        toHide.push(card);
+      }
+    });
+
+    if (toReveal.length) revealCardsOrdered(toReveal);
+    if (toHide.length) hideCardsOrdered(toHide);
+  }
+
+  const revealObserver = !prefersReducedMotion && 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const bottomCutoff = vh - REVEAL_BOTTOM_OFFSET;
+
+        const toReveal = [];
+        const toHide = [];
+
+        entries.forEach((entry) => {
+          const card = entry.target;
+          if (card.classList.contains('animate-in')) return;
+          const rect = entry.boundingClientRect;
+          const isPending = card.classList.contains('reveal-pending');
+
+          if (isPending && (entry.isIntersecting || rect.top < bottomCutoff)) {
+            toReveal.push(card);
+          } else if (!isPending && !entry.isIntersecting && rect.top >= bottomCutoff) {
+            toHide.push(card);
+          }
+        });
+
+        if (toReveal.length || toHide.length) {
+          requestAnimationFrame(() => {
+            if (toReveal.length) revealCardsOrdered(toReveal);
+            if (toHide.length) hideCardsOrdered(toHide);
+          });
+        }
+      }, {
+        threshold: 0.02,
+        rootMargin: `0px 0px -${REVEAL_BOTTOM_OFFSET}px 0px`
+      })
+    : null;
+
+  if (revealObserver) {
+    window.addEventListener('scroll', () => {
+      if (!revealRafId) {
+        revealRafId = requestAnimationFrame(sweepCardsOnScroll);
+      }
+    }, { passive: true });
+  }
+
   // --- Render Skeletons ---
-  function renderSkeletons() {
+  function renderSkeletons(count = 8) {
     if (!catalogGrid) return;
     catalogGrid.innerHTML = '';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < count; i++) {
       const sk = document.createElement('div');
       sk.className = 'skeleton-card';
       sk.innerHTML = `
@@ -303,18 +512,131 @@ function initApp() {
     }
   }
 
-  // --- Fetch Catalog Items ---
-  async function fetchCatalog(isLoadMore = false) {
-    if (isFetching || !catalogGrid) return;
-    isFetching = true;
+  function getMobilePageTokens(currentPage, totalPages) {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 3) {
+      return [1, 2, 3, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 2) {
+      return [1, '...', totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage, '...', totalPages];
+  }
 
-    if (!isLoadMore) {
-      renderSkeletons();
-      if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+  function goToMobilePage(targetPage) {
+    const totalPages = Math.max(1, Math.ceil(totalItems / MOBILE_PAGE_SIZE));
+    const nextPage = Math.min(Math.max(1, targetPage), totalPages);
+    if (nextPage === filterManager.getState().page) return;
+    filterManager.setPage(nextPage, false);
+    fetchCatalog(false);
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth'
+    });
+  }
+
+  function renderMobilePagination(currentPage, totalPages, total) {
+    if (!mobilePagination) return;
+    if (!isMobilePaginationMode() || total <= 0) {
+      mobilePagination.style.display = 'none';
+      mobilePagination.innerHTML = '';
+      return;
     }
 
+    const tokens = getMobilePageTokens(currentPage, totalPages);
+
+    mobilePagination.innerHTML = '';
+
+    const controlsEl = document.createElement('div');
+    controlsEl.className = 'pagination-controls';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'pagination-btn pagination-nav';
+    prevBtn.disabled = currentPage <= 1;
+    prevBtn.setAttribute('aria-label', 'Halaman sebelumnya');
+    prevBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    prevBtn.addEventListener('click', () => goToMobilePage(currentPage - 1));
+    controlsEl.appendChild(prevBtn);
+
+    tokens.forEach((token) => {
+      if (token === '...') {
+        const dots = document.createElement('span');
+        dots.className = 'pagination-ellipsis';
+        dots.setAttribute('aria-hidden', 'true');
+        dots.textContent = '…';
+        controlsEl.appendChild(dots);
+        return;
+      }
+
+      const pageBtn = document.createElement('button');
+      pageBtn.type = 'button';
+      pageBtn.className = `pagination-btn${token === currentPage ? ' active' : ''}`;
+      pageBtn.textContent = String(token);
+      pageBtn.setAttribute('aria-label', `Halaman ${token}`);
+      if (token === currentPage) {
+        pageBtn.setAttribute('aria-current', 'page');
+      }
+      pageBtn.addEventListener('click', () => goToMobilePage(token));
+      controlsEl.appendChild(pageBtn);
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'pagination-btn pagination-nav';
+    nextBtn.disabled = currentPage >= totalPages;
+    nextBtn.setAttribute('aria-label', 'Halaman berikutnya');
+    nextBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    nextBtn.addEventListener('click', () => goToMobilePage(currentPage + 1));
+    controlsEl.appendChild(nextBtn);
+
+    mobilePagination.appendChild(controlsEl);
+    mobilePagination.style.display = 'flex';
+  }
+
+  function maybeAutoLoadMore() {
+    if (isMobilePaginationMode()) return;
+    if (isFetching || loadedItems.length >= totalItems) return;
+    if (!catalogSentinel) return;
+    const rect = catalogSentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 280) {
+      fetchCatalog(true);
+    }
+  }
+
+  // --- Fetch Catalog Items ---
+  async function fetchCatalog(isLoadMore = false) {
+    if (!catalogGrid) return;
+    const mobileMode = isMobilePaginationMode();
+    if (mobileMode && isLoadMore) return;
+    if (isLoadMore && (isFetching || loadedItems.length >= totalItems)) return;
+
+    const reqId = ++latestRequestId;
+    isFetching = true;
+
     const state = filterManager.getState();
-    const offset = currentPage * PAGE_SIZE;
+    const currentPage = mobileMode ? Math.max(1, state.page || 1) : 1;
+    const limit = mobileMode
+      ? MOBILE_PAGE_SIZE
+      : (isLoadMore ? getScrollBatchSize() : getInitialBatchSize());
+    const offset = mobileMode
+      ? (currentPage - 1) * MOBILE_PAGE_SIZE
+      : (isLoadMore ? loadedItems.length : 0);
+
+    if (!isLoadMore) {
+      if (revealObserver) revealObserver.disconnect();
+      loadedItems = [];
+      totalItems = 0;
+      renderSkeletons(mobileMode ? MOBILE_PAGE_SIZE : Math.min(limit, 12));
+      if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+      if (scrollLoadingIndicator) scrollLoadingIndicator.style.display = 'none';
+      if (mobilePagination) mobilePagination.style.display = 'none';
+    } else {
+      if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+      if (scrollLoadingIndicator) scrollLoadingIndicator.style.display = 'flex';
+    }
 
     try {
       const res = await Api.searchItems({
@@ -323,12 +645,23 @@ function initApp() {
         floor: state.floor,
         store: state.store,
         q: state.q,
-        limit: PAGE_SIZE,
-        offset: offset
+        limit,
+        offset
       });
+
+      if (reqId !== latestRequestId) return;
 
       totalItems = res.total || 0;
       const items = res.items || [];
+
+      if (mobileMode && totalItems > 0) {
+        const totalPages = Math.max(1, Math.ceil(totalItems / MOBILE_PAGE_SIZE));
+        if (currentPage > totalPages) {
+          filterManager.setPage(totalPages, false);
+          isFetching = false;
+          return fetchCatalog(false);
+        }
+      }
 
       if (isLoadMore) {
         loadedItems = loadedItems.concat(items);
@@ -340,16 +673,41 @@ function initApp() {
       renderCatalog(items, isLoadMore);
       updateStatusBar();
 
-      // Show/hide Load More button
-      if (loadMoreContainer) {
+      if (mobileMode) {
+        if (scrollLoadingIndicator) scrollLoadingIndicator.style.display = 'none';
+        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+        const totalPages = Math.max(1, Math.ceil(totalItems / MOBILE_PAGE_SIZE));
+        renderMobilePagination(currentPage, totalPages, totalItems);
+      } else {
+        if (mobilePagination) {
+          mobilePagination.style.display = 'none';
+          mobilePagination.innerHTML = '';
+        }
         const hasMore = loadedItems.length < totalItems;
-        loadMoreContainer.style.display = hasMore ? 'flex' : 'none';
+        if (scrollLoadingIndicator) scrollLoadingIndicator.style.display = 'none';
+        if (loadMoreContainer) {
+          loadMoreContainer.style.display = hasMore && !('IntersectionObserver' in window) ? 'flex' : 'none';
+        }
+
+        if (hasMore && 'IntersectionObserver' in window) {
+          requestAnimationFrame(maybeAutoLoadMore);
+        }
       }
     } catch (err) {
+      if (reqId !== latestRequestId) return;
       console.error('Fetch catalog error:', err);
-      renderErrorState(err);
+      if (scrollLoadingIndicator) scrollLoadingIndicator.style.display = 'none';
+      if (mobilePagination) mobilePagination.style.display = 'none';
+      if (isLoadMore) {
+        if (loadMoreContainer) loadMoreContainer.style.display = 'flex';
+        showToast('Gagal memuat barang berikutnya. Ketuk Muat Lebih Banyak.');
+      } else {
+        renderErrorState(err);
+      }
     } finally {
-      isFetching = false;
+      if (reqId === latestRequestId) {
+        isFetching = false;
+      }
     }
   }
 
@@ -378,10 +736,32 @@ function initApp() {
       return;
     }
 
+    const cols = Math.max(1, getGridColumnCount());
+    const immediateCount = !isAppend ? cols * 2 : 0;
+
     items.forEach((item, index) => {
       const card = document.createElement('article');
-      card.className = 'catalog-card animate-in';
-      card.style.animationDelay = `${Math.min(index, 8) * 35}ms`;
+      const shouldRevealOnScroll = revealObserver && (isAppend || index >= immediateCount);
+
+      if (shouldRevealOnScroll) {
+        card.className = 'catalog-card reveal-pending';
+      } else if (!prefersReducedMotion) {
+        card.className = 'catalog-card animate-in';
+        const colDelay = (index % cols) * 45;
+        const rowDelay = Math.floor(index / cols) * 35;
+        card.style.animationDelay = `${colDelay + rowDelay}ms`;
+        card.addEventListener('animationend', () => {
+          card.classList.remove('animate-in');
+          card.style.animationDelay = '';
+          if (revealObserver) revealObserver.observe(card);
+        }, { once: true });
+      } else {
+        card.className = 'catalog-card';
+      }
+
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `Lihat detail ${item.name}`);
 
       const imgUrl = (item.image && (item.image.thumb || item.image.medium)) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
       const categoryName = item.category ? item.category.name : 'Jastip';
@@ -391,10 +771,13 @@ function initApp() {
       const locationFull = [mallName, floorText].filter(Boolean).join(' • ');
       const priceText = item.price_estimate ? formatPrice(item.price_estimate) : 'Tanya Harga';
       const waLink = generateWhatsAppLink(item);
+      const isInitialVisibleImg = !isAppend && index < 4;
+      const imgLoadingAttr = isInitialVisibleImg ? 'eager' : 'lazy';
+      const imgPriorityAttr = isInitialVisibleImg ? ' fetchpriority="high"' : '';
 
       card.innerHTML = `
         <div class="card-image-box">
-          <img src="${imgUrl}" alt="${item.name}" loading="lazy" width="400" height="300" onerror="this.src='https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn'">
+          <img src="${imgUrl}" alt="${item.name}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn'">
           <span class="card-badge-category">${categoryName}</span>
           ${!item.is_available ? '<span class="card-badge-status">Habis</span>' : ''}
         </div>
@@ -418,12 +801,21 @@ function initApp() {
         </div>
       `;
 
-      // Open detail modal on card click
+      // Open detail modal on card click or keyboard Enter/Space
       card.addEventListener('click', () => {
         openDetailModal(item);
       });
+      card.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('.btn-wa-card')) {
+          e.preventDefault();
+          openDetailModal(item);
+        }
+      });
 
       catalogGrid.appendChild(card);
+      if (shouldRevealOnScroll) {
+        revealObserver.observe(card);
+      }
     });
   }
 
@@ -437,8 +829,8 @@ function initApp() {
       : (err.message || 'Terjadi kesalahan sistem saat mengambil data katalog.');
 
     catalogGrid.innerHTML = `
-      <div class="empty-state" style="border-color: #F87171;">
-        <div class="empty-icon" style="background-color: #FEE2E2; color: #DC2626;">
+      <div class="empty-state" style="border-color: var(--danger-bg-hover);">
+        <div class="empty-icon" style="background-color: var(--danger-bg); color: var(--danger-text);">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
         <h3 class="empty-title">${title}</h3>
@@ -459,24 +851,17 @@ function initApp() {
     }
   }
 
-  // --- Update Status Bar, Reset Button, and Count ---
+  // --- Update Filter Reset Button & Mobile Badge ---
   function updateStatusBar() {
-    const shownCount = loadedItems.length;
-    const countHtml = `Menampilkan <strong>${shownCount}</strong> dari <strong>${totalItems}</strong> barang`;
-
-    if (headerResultsCount) {
-      headerResultsCount.innerHTML = countHtml;
-    }
-    if (mobileResultsCount) {
-      mobileResultsCount.innerHTML = countHtml;
-    }
-
     const state = filterManager.getState();
     const hasFilter = !!(state.mall || state.category || state.floor || state.store);
     const hasActive = hasFilter || !!state.q;
 
     if (headerResetBtn) {
       headerResetBtn.style.display = hasActive ? 'inline-flex' : 'none';
+    }
+    if (headerRow2Right) {
+      headerRow2Right.classList.toggle('is-empty', !hasActive);
     }
 
     if (mobileFilterBadge) {
@@ -553,10 +938,20 @@ function initApp() {
     }
   });
 
-  // --- Load More Button Listener ---
+  // --- Automatic Infinite Scroll Sentinel + Fallback Button ---
+  if (catalogSentinel && 'IntersectionObserver' in window) {
+    const sentinelObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        maybeAutoLoadMore();
+      }
+    }, {
+      rootMargin: '280px 0px'
+    });
+    sentinelObserver.observe(catalogSentinel);
+  }
+
   if (loadMoreBtn) {
     loadMoreBtn.addEventListener('click', () => {
-      currentPage += 1;
       fetchCatalog(true);
     });
   }
