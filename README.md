@@ -2,6 +2,10 @@
 
 Web katalog jastip (jasa titip) mall modern, cepat, minimalis, dan hemat biaya (100% infrastruktur gratis) untuk memudahkan pelanggan mencari barang, toko, dan mall yang bisa dititipkan, serta memudahkan admin mengelola katalog.
 
+> **Catatan:** seluruh barang, toko, mall, dan harga di repo ini adalah **data contoh** untuk demonstrasi dan pengujian, bukan penawaran yang berlaku. Proyek ini masih dalam pengembangan dan belum dipasang untuk publik.
+>
+> Penjelasan produk, alasan desain, dan model data ada di [`docs/README.md`](docs/README.md).
+
 ---
 
 ## 🚀 Fitur Utama
@@ -28,7 +32,7 @@ Web katalog jastip (jasa titip) mall modern, cepat, minimalis, dan hemat biaya (
 ```text
 CastipIn_katalog/
 ├── docs/
-│   └── PRD.md                       # Dokumen Spesifikasi Produk (PRD v1.2)
+│   └── README.md                # Ringkasan produk, keputusan desain & model data
 ├── public/
 │   └── favicon.svg              # Logo & favicon aplikasi
 ├── src/

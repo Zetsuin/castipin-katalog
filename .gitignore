@@ -14,8 +14,9 @@ dist-ssr/
 .vite/
 *.local
 
-# Documentation (kept local only)
-docs/
+# Documentation: internal planning stays local, only the public summary is tracked
+docs/*
+!docs/README.md
 
 # Testing & QA outputs
 tests/reports/*
