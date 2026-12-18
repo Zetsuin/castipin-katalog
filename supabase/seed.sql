@@ -76,15 +76,7 @@ INSERT INTO public.items (id, name, image_path, category_id, store_id, descripti
   (9, 'Pull & Bear Loose Fit Denim Jacket', 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=800&q=80', 1, 10, 'Jaket jeans warna light wash potongan loose fit casual kekinian.', 699900, true),
 
   -- Kota Kasablanka
-  (10, 'BBW A Thousand Wishes Fine Fragrance Mist', 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80', 4, 11, 'Body mist wangi manis anggun perpaduan prosecco, peony merah muda, dan amber.', 340000, true),
-  (11, 'Uniqlo Round Mini Shoulder Bag', 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80', 3, 12, 'Tas selempang bulan sabit ringan viral yang muat banyak barang bawaan.', 149000, true),
-  (12, 'Krispy Kreme Half Dozen Assorted Doughnuts', 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=800&q=80', 6, 15, '6 pcs donat fresh mix Original Glazed dan aneka topping favorit.', 85000, true),
-  (13, 'Charles & Keith Metallic Buckle Loafers', 'https://images.unsplash.com/photo-1533867617858-e7b97e060509?auto=format&fit=crop&w=800&q=80', 2, 13, 'Sepatu loafer elegan aksen metalik, cocok untuk kantor atau outfit semi-formal.', 999000, true),
-
-  -- Pondok Indah Mall
-  (14, 'Adidas Samba Classic White/Black', 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=800&q=80', 2, 17, 'Sepatu streetwear legendaris sol gum retro yang sangat digemari saat ini.', 2200000, true),
-  (15, 'Onitsuka Tiger GSM Cream/Navy', 'https://images.unsplash.com/photo-1607522370275-f14206abe5d3?auto=format&fit=crop&w=800&q=80', 2, 16, 'Sneakers vintage tennis look warna cream bertekstur suede lembut.', 1699000, true),
-  (16, 'Zara Structured Tote Bag', 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80', 3, 19, 'Tote bag kokoh dengan kompartemen luas untuk laptop kerja atau hangout.', 799900, true)
+  (10, 'BBW A Thousand Wishes Fine Fragrance Mist', 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80', 4, 11, 'Body mist wangi manis anggun perpaduan prosecco, peony merah muda, dan amber.', 340000, true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Reset sequence for items
