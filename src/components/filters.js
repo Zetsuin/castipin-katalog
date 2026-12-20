@@ -8,6 +8,8 @@
  * - Active filter chips rendering & clearing
  */
 
+import { escapeHtml } from '../utils/sanitize.js';
+
 export class FilterManager {
   constructor({ onFilterChange, onResetNotice }) {
     this.onFilterChange = onFilterChange || (() => {});
@@ -141,8 +143,8 @@ export class FilterManager {
         const chip = document.createElement('div');
         chip.className = 'filter-chip';
         chip.innerHTML = `
-          <span><strong>${f.name}:</strong> ${f.text || f.val}</span>
-          <button type="button" class="filter-chip-remove" aria-label="Hapus filter ${f.name}">×</button>
+          <span><strong>${escapeHtml(f.name)}:</strong> ${escapeHtml(f.text || f.val)}</span>
+          <button type="button" class="filter-chip-remove" aria-label="Hapus filter ${escapeHtml(f.name)}">×</button>
         `;
         chip.querySelector('.filter-chip-remove').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -158,7 +160,7 @@ export class FilterManager {
       const chip = document.createElement('div');
       chip.className = 'filter-chip';
       chip.innerHTML = `
-        <span><strong>Cari:</strong> "${this.state.q}"</span>
+        <span><strong>Cari:</strong> "${escapeHtml(this.state.q)}"</span>
         <button type="button" class="filter-chip-remove" aria-label="Hapus filter pencarian">×</button>
       `;
       chip.querySelector('.filter-chip-remove').addEventListener('click', (e) => {

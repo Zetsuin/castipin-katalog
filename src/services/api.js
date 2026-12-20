@@ -543,11 +543,16 @@ export const Api = (() => {
       return newMall;
     }
     const session = getSession();
+    if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
     const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/malls`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ name, slug, is_active: true })
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Gagal menambah mall.");
+    }
     return await res.json();
   }
 
@@ -562,11 +567,16 @@ export const Api = (() => {
       return newCat;
     }
     const session = getSession();
+    if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
     const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/categories`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ name, slug, sort_order: 10 })
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Gagal menambah kategori.");
+    }
     return await res.json();
   }
 
@@ -587,11 +597,16 @@ export const Api = (() => {
       return newStore;
     }
     const session = getSession();
+    if (!session) throw new Error("Akses ditolak: sesi admin diperlukan.");
     const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/stores`, {
       method: "POST",
       headers: { ...getHeaders(session.access_token), "Prefer": "return=representation" },
       body: JSON.stringify({ mall_id: parseInt(mall_id), floor_label, floor_sort, name, slug, is_active: true })
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Gagal menambah toko.");
+    }
     return await res.json();
   }
 

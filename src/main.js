@@ -6,6 +6,7 @@ import { Api } from './services/api.js';
 import { CastipInDropdown } from './components/dropdown.js';
 import { FilterManager } from './components/filters.js';
 import { config } from './config/config.js';
+import { escapeHtml, safeImageUrl } from './utils/sanitize.js';
 
 function initApp() {
   // --- DOM Elements ---
@@ -775,25 +776,28 @@ function initApp() {
       const imgLoadingAttr = isInitialVisibleImg ? 'eager' : 'lazy';
       const imgPriorityAttr = isInitialVisibleImg ? ' fetchpriority="high"' : '';
 
+      const safeImg = safeImageUrl(imgUrl);
+      const safeAlt = escapeHtml(item.name);
+
       card.innerHTML = `
         <div class="card-image-box">
-          <img src="${imgUrl}" alt="${item.name}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn'">
-          <span class="card-badge-category">${categoryName}</span>
+          <img src="${safeImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn'">
+          <span class="card-badge-category">${escapeHtml(categoryName)}</span>
           ${!item.is_available ? '<span class="card-badge-status">Habis</span>' : ''}
         </div>
         <div class="card-content">
-          <h3 class="card-title">${item.name}</h3>
+          <h3 class="card-title">${escapeHtml(item.name)}</h3>
           <div class="card-store">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            <span>${storeName}</span>
+            <span>${escapeHtml(storeName)}</span>
           </div>
-          <div class="card-location">${locationFull}</div>
+          <div class="card-location">${escapeHtml(locationFull)}</div>
           <div class="card-footer">
             <div>
               <span class="card-price-label">Estimasi Harga</span>
-              <span class="card-price">${priceText}</span>
+              <span class="card-price">${escapeHtml(priceText)}</span>
             </div>
-            <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-card" onclick="event.stopPropagation()">
+            <a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" class="btn-wa-card" onclick="event.stopPropagation()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-5.46-4.45-9.91-9.91-9.91z"/></svg>
               <span>Titip via WA</span>
             </a>
@@ -833,8 +837,8 @@ function initApp() {
         <div class="empty-icon" style="background-color: var(--danger-bg); color: var(--danger-text);">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
-        <h3 class="empty-title">${title}</h3>
-        <p class="empty-desc">${message}</p>
+        <h3 class="empty-title">${escapeHtml(title)}</h3>
+        <p class="empty-desc">${escapeHtml(message)}</p>
         <button type="button" class="btn-primary" id="btnRetryFetch" style="margin-top:0.5rem">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
           Coba Lagi

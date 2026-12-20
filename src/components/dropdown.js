@@ -8,6 +8,8 @@
  * - Faceted option count display
  */
 
+import { escapeHtml } from '../utils/sanitize.js';
+
 export class CastipInDropdown {
   static instances = new Set();
 
@@ -165,9 +167,9 @@ export class CastipInDropdown {
       el.setAttribute('role', 'option');
       el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 
-      const countBadge = opt.count !== undefined ? `<span class="option-badge">${opt.count}</span>` : '';
+      const countBadge = opt.count !== undefined ? `<span class="option-badge">${escapeHtml(opt.count)}</span>` : '';
       el.innerHTML = `
-        <span>${optText}</span>
+        <span>${escapeHtml(optText)}</span>
         ${countBadge}
       `;
 

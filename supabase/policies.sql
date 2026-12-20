@@ -18,7 +18,7 @@ BEGIN
     WHERE user_id = auth.uid()
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- 3. Policies for 'malls'
 DROP POLICY IF EXISTS "Public can view active malls" ON public.malls;

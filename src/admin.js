@@ -6,6 +6,7 @@
 import { Api } from './services/api.js';
 import { ImageResizer } from './services/image-resize.js';
 import { config } from './config/config.js';
+import { escapeHtml, safeImageUrl } from './utils/sanitize.js';
 
 function initAdmin() {
   // --- Elements ---
@@ -198,19 +199,19 @@ function initAdmin() {
   function renderMasterTables() {
     if (mallsList) {
       mallsList.innerHTML = masterData.malls
-        .map((m) => `<li><span>${m.name}</span> <span class="option-badge">ID: ${m.id}</span></li>`)
+        .map((m) => `<li><span>${escapeHtml(m.name)}</span> <span class="option-badge">ID: ${escapeHtml(m.id)}</span></li>`)
         .join('');
     }
     if (catsList) {
       catsList.innerHTML = masterData.categories
-        .map((c) => `<li><span>${c.name}</span> <span class="option-badge">ID: ${c.id}</span></li>`)
+        .map((c) => `<li><span>${escapeHtml(c.name)}</span> <span class="option-badge">ID: ${escapeHtml(c.id)}</span></li>`)
         .join('');
     }
     if (storesList) {
       storesList.innerHTML = masterData.stores
         .map((s) => {
           const m = masterData.malls.find((x) => x.id === s.mall_id);
-          return `<li><span><strong>${s.name}</strong> — ${m ? m.name : ''} (Lt. ${s.floor_label})</span></li>`;
+          return `<li><span><strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(m ? m.name : '')} (Lt. ${escapeHtml(s.floor_label)})</span></li>`;
         })
         .join('');
     }
@@ -263,7 +264,7 @@ function initAdmin() {
       allCatalogItems = res.items || [];
       renderItemsTable(allCatalogItems);
     } catch (err) {
-      itemsTableBody.innerHTML = `<tr><td colspan="7" class="table-empty-cell" style="color:var(--danger-text);">Error: ${err.message}</td></tr>`;
+      itemsTableBody.innerHTML = `<tr><td colspan="7" class="table-empty-cell" style="color:var(--danger-text);">Error: ${escapeHtml(err.message)}</td></tr>`;
     }
   }
 
@@ -286,15 +287,15 @@ function initAdmin() {
 
         return `
           <tr>
-            <td><img src="${thumbUrl}" alt="${item.name}" class="admin-table-thumb"></td>
-            <td style="font-weight: 700;">${item.name}</td>
-            <td>${item.category ? item.category.name : '-'}</td>
-            <td>${storeName} (${mallName}, Lt. ${item.floor})</td>
-            <td class="admin-table-price">${price}</td>
+            <td><img src="${safeImageUrl(thumbUrl)}" alt="${escapeHtml(item.name)}" class="admin-table-thumb"></td>
+            <td style="font-weight: 700;">${escapeHtml(item.name)}</td>
+            <td>${escapeHtml(item.category ? item.category.name : '-')}</td>
+            <td>${escapeHtml(storeName)} (${escapeHtml(mallName)}, Lt. ${escapeHtml(item.floor)})</td>
+            <td class="admin-table-price">${escapeHtml(price)}</td>
             <td>${statusBadge}</td>
             <td class="admin-table-actions">
-              <button type="button" class="btn-secondary btn-sm btn-edit-item" data-id="${item.id}">Edit</button>
-              <button type="button" class="btn-danger btn-sm btn-delete-item" data-id="${item.id}">Hapus</button>
+              <button type="button" class="btn-secondary btn-sm btn-edit-item" data-id="${escapeHtml(item.id)}">Edit</button>
+              <button type="button" class="btn-danger btn-sm btn-delete-item" data-id="${escapeHtml(item.id)}">Hapus</button>
             </td>
           </tr>
         `;
