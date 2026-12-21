@@ -106,8 +106,8 @@ function initAdmin() {
 
   // --- Logout ---
   if (btnLogout) {
-    btnLogout.addEventListener('click', () => {
-      Api.adminLogout();
+    btnLogout.addEventListener('click', async () => {
+      await Api.adminLogout();
       checkSession();
     });
   }
@@ -147,14 +147,14 @@ function initAdmin() {
     if (selectStoreMall) selectStoreMall.innerHTML = '<option value="">-- Pilih Mall --</option>';
 
     masterData.malls.forEach((m) => {
-      selectMall.innerHTML += `<option value="${m.id}">${m.name}</option>`;
-      if (selectStoreMall) selectStoreMall.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+      selectMall.innerHTML += `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`;
+      if (selectStoreMall) selectStoreMall.innerHTML += `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`;
     });
 
     // Populate Categories
     selectCategory.innerHTML = '<option value="">-- Pilih Kategori --</option>';
     masterData.categories.forEach((c) => {
-      selectCategory.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      selectCategory.innerHTML += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`;
     });
 
     // Filter Stores and Floors on Mall change
@@ -180,7 +180,7 @@ function initAdmin() {
     const currentFloorVal = selectFloor.value;
     selectFloor.innerHTML = '<option value="">-- Pilih Lantai --</option>';
     uniqueFloors.forEach((f) => {
-      selectFloor.innerHTML += `<option value="${f}">${f}</option>`;
+      selectFloor.innerHTML += `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`;
     });
     if (uniqueFloors.includes(currentFloorVal)) {
       selectFloor.value = currentFloorVal;
@@ -188,7 +188,7 @@ function initAdmin() {
 
     selectStore.innerHTML = '<option value="">-- Pilih Toko --</option>';
     availableStores.forEach((s) => {
-      selectStore.innerHTML += `<option value="${s.id}">${s.name} (${s.floor_label})</option>`;
+      selectStore.innerHTML += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.floor_label)})</option>`;
     });
   }
 
@@ -500,20 +500,27 @@ function initAdmin() {
       const headers = ['id', 'nama_barang', 'kategori', 'mall', 'lantai', 'toko', 'estimasi_harga', 'status', 'deskripsi'];
       const rows = items.map((i) => [
         i.id,
-        `"${(i.name || '').replace(/"/g, '""')}"`,
-        `"${(i.category ? i.category.name : '').replace(/"/g, '""')}"`,
-        `"${(i.mall ? i.mall.name : '').replace(/"/g, '""')}"`,
-        `"${(i.floor || '').replace(/"/g, '""')}"`,
-        `"${(i.store ? i.store.name : '').replace(/"/g, '""')}"`,
+        csvText(i.name),
+        csvText(i.category ? i.category.name : ''),
+        csvText(i.mall ? i.mall.name : ''),
+        csvText(i.floor || ''),
+        csvText(i.store ? i.store.name : ''),
         i.price_estimate || 0,
         i.is_available ? 'Tersedia' : 'Habis',
-        `"${(i.description || '').replace(/"/g, '""')}"`
+        csvText(i.description || '')
       ]);
 
       const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       downloadBlob(blob, `castipin_katalog_backup_${getDatestamp()}.csv`);
     });
+  }
+
+  // Netralkan formula Excel (CSV injection) dan escape tanda kutip.
+  function csvText(value) {
+    let s = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
   }
 
   function getDatestamp() {

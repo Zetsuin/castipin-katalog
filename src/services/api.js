@@ -346,8 +346,9 @@ export const Api = (() => {
    */
   async function adminLogin(email, password) {
     if (!isConfigured()) {
-      // Mock login for demo/testing
-      if (email === "admin@castipin.com" && password === "admin123") {
+      // Mock login hanya untuk demo lokal (localhost/127.0.0.1).
+      const isLocal = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (isLocal && email === "admin@castipin.com" && password === "admin123") {
         const mockSession = {
           access_token: "mock_jwt_token_" + Date.now(),
           user: { id: "admin-uuid", email: "admin@castipin.com" }
@@ -355,7 +356,7 @@ export const Api = (() => {
         setSession(mockSession);
         return mockSession;
       }
-      throw new Error("Email atau kata sandi salah (Gunakan admin@castipin.com / admin123 untuk demo lokal)");
+      throw new Error("Email atau kata sandi salah");
     }
 
     const res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
@@ -373,7 +374,19 @@ export const Api = (() => {
     return data;
   }
 
-  function adminLogout() {
+  async function adminLogout() {
+    const session = getSession();
+    // Cabut token di server agar tidak bisa dipakai lagi.
+    if (isConfigured() && session && session.access_token && !String(session.access_token).startsWith("mock_jwt_token_")) {
+      try {
+        await fetch(`${cfg.SUPABASE_URL}/auth/v1/logout`, {
+          method: "POST",
+          headers: getHeaders(session.access_token)
+        });
+      } catch (e) {
+        // Tetap hapus sesi lokal walau server tidak bisa dihubungi.
+      }
+    }
     setSession(null);
   }
 
