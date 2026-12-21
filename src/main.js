@@ -764,7 +764,7 @@ function initApp() {
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', `Lihat detail ${item.name}`);
 
-      const imgUrl = (item.image && (item.image.thumb || item.image.medium)) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
+      const imgUrl = (item.image && (item.image.thumb || item.image.medium)) || item.image_path || '/placeholder.svg';
       const categoryName = item.category ? item.category.name : 'Jastip';
       const storeName = item.store ? item.store.name : 'Toko';
       const mallName = item.mall ? item.mall.name : '';
@@ -781,7 +781,7 @@ function initApp() {
 
       card.innerHTML = `
         <div class="card-image-box">
-          <img src="${safeImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn'">
+          <img src="${safeImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='/placeholder.svg'">
           <span class="card-badge-category">${escapeHtml(categoryName)}</span>
           ${!item.is_available ? '<span class="card-badge-status">Habis</span>' : ''}
         </div>
@@ -894,7 +894,7 @@ function initApp() {
   function openDetailModal(item) {
     if (!detailModal) return;
 
-    const imgUrl = (item.image && (item.image.medium || item.image.thumb)) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
+    const imgUrl = (item.image && (item.image.medium || item.image.thumb)) || item.image_path || '/placeholder.svg';
     const storeName = item.store ? item.store.name : '-';
     const mallName = item.mall ? item.mall.name : '';
     const floorText = item.floor ? `Lt. ${item.floor}` : '';

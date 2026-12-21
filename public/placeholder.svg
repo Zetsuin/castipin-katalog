@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" role="img" aria-label="CastipIn">
+  <rect width="600" height="400" fill="#FFF1E6"/>
+  <g fill="none" stroke="#2F5FA7" stroke-opacity="0.18" stroke-width="10">
+    <circle cx="300" cy="180" r="64"/>
+    <path d="M276 180l18 18 34-36" stroke-opacity="0.35"/>
+  </g>
+  <text x="300" y="286" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#2F5FA7">CastipIn</text>
+  <text x="300" y="320" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" fill="#2F5FA7" fill-opacity="0.7">Foto segera hadir</text>
+</svg>

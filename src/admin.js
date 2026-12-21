@@ -277,7 +277,7 @@ function initAdmin() {
 
     itemsTableBody.innerHTML = items
       .map((item) => {
-        const thumbUrl = (item.image && item.image.thumb) || item.image_path || 'https://placehold.co/400x300/FFF1E6/2F5FA7?text=CastipIn';
+        const thumbUrl = (item.image && item.image.thumb) || item.image_path || '/placeholder.svg';
         const price = item.price_estimate ? `Rp ${Number(item.price_estimate).toLocaleString('id-ID')}` : '-';
         const storeName = item.store ? item.store.name : '-';
         const mallName = item.mall ? item.mall.name : '-';
