@@ -6,7 +6,7 @@ import { Api } from './services/api.js';
 import { CastipInDropdown } from './components/dropdown.js';
 import { FilterManager } from './components/filters.js';
 import { config } from './config/config.js';
-import { escapeHtml, safeImageUrl } from './utils/sanitize.js';
+import { escapeHtml, safeImageUrl, optimizeImageUrl } from './utils/sanitize.js';
 
 function initApp() {
   // --- DOM Elements ---
@@ -769,12 +769,13 @@ function initApp() {
       const imgLoadingAttr = isInitialVisibleImg ? 'eager' : 'lazy';
       const imgPriorityAttr = isInitialVisibleImg ? ' fetchpriority="high"' : '';
 
-      const safeImg = safeImageUrl(imgUrl);
+      const safeImg = optimizeImageUrl(imgUrl);
+      const rawFallbackImg = safeImageUrl(imgUrl);
       const safeAlt = escapeHtml(item.name);
 
       card.innerHTML = `
         <div class="card-image-box">
-          <img src="${safeImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="this.src='/placeholder.svg'">
+          <img src="${safeImg}" data-fallback="${rawFallbackImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="if(!this.dataset.retried&&this.dataset.fallback&&this.src!==this.dataset.fallback){this.dataset.retried='1';this.src=this.dataset.fallback;}else{this.src='/placeholder.svg';}">
           <span class="card-badge-category">${escapeHtml(categoryName)}</span>
           ${!item.is_available ? '<span class="card-badge-status">Habis</span>' : ''}
         </div>
