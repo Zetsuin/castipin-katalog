@@ -56,12 +56,8 @@ function initApp() {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function isMobilePaginationMode() {
-    const w = window.innerWidth;
-    if (w < 640) return true;
-    if (w < 1024 && Math.min(w, window.innerHeight) < 640) {
-      return window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPod/i.test(navigator.userAgent);
-    }
-    return false;
+    // ponytail: pagination 20 item per halaman aktif di semua ukuran layar (desktop & mobile)
+    return true;
   }
 
   let wasMobilePagination = isMobilePaginationMode();
