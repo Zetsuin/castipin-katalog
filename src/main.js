@@ -47,7 +47,7 @@ function initApp() {
   const modalWaBtn = document.getElementById('modalWaBtn');
 
   // --- State Variables ---
-  const MOBILE_PAGE_SIZE = 10;
+  const MOBILE_PAGE_SIZE = 20;
   let totalItems = 0;
   let loadedItems = [];
   let isFetching = false;
