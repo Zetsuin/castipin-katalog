@@ -514,6 +514,8 @@ function initApp() {
     const end = Math.min(totalPages, currentPage + 2);
     const pages = [];
     for (let p = start; p <= end; p++) pages.push(p);
+    if (end < totalPages - 1) pages.push('...');
+    if (end < totalPages) pages.push(totalPages);
     return pages;
   }
 
