@@ -395,7 +395,7 @@ function initApp() {
       ddMall.setOptions(options.malls);
       ddCategory.setOptions(options.categories);
       const floorOptions = (options.floors || [])
-        .filter((f) => String(f.label || '').toLowerCase() !== 'belum terverifikasi')
+        .filter((f) => f.floor_sort <= 5 || f.label === 'Beberapa lantai')
         .map((f) => ({ ...f, id: f.label, name: formatFloorLabel(f.label) || f.label }));
       ddFloor.setOptions(floorOptions);
       applyInitialLabels();
