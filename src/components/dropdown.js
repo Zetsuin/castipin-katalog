@@ -168,11 +168,7 @@ export class CastipInDropdown {
       el.setAttribute('role', 'option');
       el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 
-      const countBadge = opt.count !== undefined ? `<span class="option-badge">${escapeHtml(opt.count)}</span>` : '';
-      el.innerHTML = `
-        <span>${escapeHtml(optText)}</span>
-        ${countBadge}
-      `;
+      el.innerHTML = `<span>${escapeHtml(optText)}</span>`;
 
       el.addEventListener('click', () => {
         this.setValue(optVal, optText, true);

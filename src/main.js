@@ -25,6 +25,7 @@ function initApp() {
   const headerRow2Right = document.getElementById('headerRow2Right');
 
   const catalogGrid = document.getElementById('catalogGrid');
+  const resultsSummary = document.getElementById('resultsSummary');
   const catalogSentinel = document.getElementById('catalogSentinel');
   const scrollLoadingIndicator = document.getElementById('scrollLoadingIndicator');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
@@ -393,7 +394,10 @@ function initApp() {
 
       ddMall.setOptions(options.malls);
       ddCategory.setOptions(options.categories);
-      ddFloor.setOptions(options.floors);
+      const floorOptions = (options.floors || [])
+        .filter((f) => String(f.label || '').toLowerCase() !== 'belum terverifikasi')
+        .map((f) => ({ ...f, id: f.label, name: formatFloorLabel(f.label) || f.label }));
+      ddFloor.setOptions(floorOptions);
       applyInitialLabels();
 
       if (storesLoaded || state.store) {
@@ -956,6 +960,16 @@ function initApp() {
     }
     if (headerRow2Right) {
       headerRow2Right.classList.toggle('is-empty', !hasActive);
+    }
+
+    if (resultsSummary) {
+      if (hasActive && totalItems > 0) {
+        resultsSummary.innerHTML = `Ditemukan <strong>${totalItems.toLocaleString('id-ID')}</strong> toko`;
+        resultsSummary.style.display = 'flex';
+      } else {
+        resultsSummary.style.display = 'none';
+        resultsSummary.textContent = '';
+      }
     }
 
     if (mobileFilterBadge) {

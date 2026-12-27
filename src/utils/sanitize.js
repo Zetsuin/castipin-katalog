@@ -20,7 +20,7 @@ export function optimizeImageUrl(url, fallback = '/placeholder.svg') {
 // Format label lantai: label angka/kode pendek pakai "Lt. ", label deskriptif apa adanya.
 export function formatFloorLabel(floor) {
   const f = String(floor ?? '').trim();
-  if (!f) return '';
+  if (!f || f.toLowerCase() === 'belum terverifikasi') return '';
   if (/^(LG|G|UG|GF|B1|B2|[0-9]+[A-Z]?|[0-9]+[-–][0-9]+)$/i.test(f)) return `Lt. ${f}`;
   return f;
 }
