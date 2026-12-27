@@ -25,6 +25,9 @@ function initAdmin() {
 
   // Items table & actions
   const itemsTableBody = document.getElementById('itemsTableBody');
+  const adminSearchItems = document.getElementById('adminSearchItems');
+  const adminFilterMall = document.getElementById('adminFilterMall');
+  const itemsPagination = document.getElementById('itemsPagination');
   const btnOpenAddItem = document.getElementById('btnOpenAddItem');
   const itemModal = document.getElementById('itemModal');
   const itemModalClose = document.getElementById('itemModalClose');
@@ -72,6 +75,9 @@ function initAdmin() {
   let allCatalogItems = [];
   let pendingImageBlob = null;
   let existingImagePath = null;
+  const ITEMS_PAGE_SIZE = 20;
+  const itemsView = { page: 1, q: '', mall: null, total: 0 };
+  let itemsSearchTimer = null;
 
   // --- Auth Session Check ---
   function checkSession() {
@@ -156,6 +162,14 @@ function initAdmin() {
     masterData.categories.forEach((c) => {
       selectCategory.innerHTML += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`;
     });
+
+    // Populate filter mall pada tabel item katalog
+    if (adminFilterMall) {
+      const currentFilter = adminFilterMall.value;
+      adminFilterMall.innerHTML = '<option value="">Semua Mall</option>' +
+        masterData.malls.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
+      adminFilterMall.value = currentFilter;
+    }
 
     // Filter Stores and Floors on Mall change
     filterStoresAndFloors();
@@ -255,23 +269,94 @@ function initAdmin() {
     });
   }
 
-  // --- Load Catalog Items Table ---
+  // --- Load Catalog Items Table (paging + cari + filter mall) ---
   async function loadCatalogItems() {
     if (!itemsTableBody) return;
     try {
       itemsTableBody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">Memuat katalog...</td></tr>';
-      const res = await Api.searchItems({ limit: 100, offset: 0 });
-      allCatalogItems = res.items || [];
+      const res = await Api.adminSearchItems({
+        mall: itemsView.mall,
+        q: itemsView.q || null,
+        limit: ITEMS_PAGE_SIZE,
+        offset: (itemsView.page - 1) * ITEMS_PAGE_SIZE
+      });
+      const items = res.items || [];
+      itemsView.total = res.total || 0;
+      const totalPages = Math.max(1, Math.ceil(itemsView.total / ITEMS_PAGE_SIZE));
+      if (itemsView.page > totalPages) {
+        itemsView.page = totalPages;
+        return loadCatalogItems();
+      }
+      allCatalogItems = items;
       renderItemsTable(allCatalogItems);
+      renderItemsPagination(totalPages);
     } catch (err) {
       itemsTableBody.innerHTML = `<tr><td colspan="7" class="table-empty-cell" style="color:var(--danger-text);">Error: ${escapeHtml(err.message)}</td></tr>`;
+      if (itemsPagination) itemsPagination.innerHTML = '';
     }
+  }
+
+  function renderItemsPagination(totalPages) {
+    if (!itemsPagination) return;
+    if (itemsView.total === 0) {
+      itemsPagination.innerHTML = '';
+      return;
+    }
+    const start = (itemsView.page - 1) * ITEMS_PAGE_SIZE + 1;
+    const end = Math.min(itemsView.page * ITEMS_PAGE_SIZE, itemsView.total);
+    itemsPagination.innerHTML = `
+      <span class="pagination-info">Menampilkan ${start}\u2013${end} dari ${itemsView.total} item</span>
+      <div class="pagination-buttons">
+        <button type="button" id="itemsPrevPage" class="btn-secondary btn-sm" ${itemsView.page <= 1 ? 'disabled' : ''}>Sebelumnya</button>
+        <span class="pagination-info">Halaman ${itemsView.page} / ${totalPages}</span>
+        <button type="button" id="itemsNextPage" class="btn-secondary btn-sm" ${itemsView.page >= totalPages ? 'disabled' : ''}>Berikutnya</button>
+      </div>
+    `;
+    const prevBtn = document.getElementById('itemsPrevPage');
+    const nextBtn = document.getElementById('itemsNextPage');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (itemsView.page <= 1) return;
+        itemsView.page -= 1;
+        loadCatalogItems();
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        if (itemsView.page >= totalPages) return;
+        itemsView.page += 1;
+        loadCatalogItems();
+      });
+    }
+  }
+
+  if (adminSearchItems) {
+    adminSearchItems.addEventListener('input', () => {
+      clearTimeout(itemsSearchTimer);
+      itemsSearchTimer = setTimeout(() => {
+        itemsView.q = adminSearchItems.value.trim();
+        itemsView.page = 1;
+        loadCatalogItems();
+      }, 300);
+    });
+  }
+
+  if (adminFilterMall) {
+    adminFilterMall.addEventListener('change', () => {
+      itemsView.mall = adminFilterMall.value || null;
+      itemsView.page = 1;
+      loadCatalogItems();
+    });
   }
 
   function renderItemsTable(items) {
     if (!itemsTableBody) return;
     if (items.length === 0) {
-      itemsTableBody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">Belum ada item katalog. Klik "Tambah Item Baru" di atas.</td></tr>';
+      const hasFilter = !!(itemsView.q || itemsView.mall);
+      const emptyText = hasFilter
+        ? 'Tidak ada item yang cocok dengan pencarian/filter.'
+        : 'Belum ada item katalog. Klik "Tambah Item Baru" di atas.';
+      itemsTableBody.innerHTML = `<tr><td colspan="7" class="table-empty-cell">${emptyText}</td></tr>`;
       return;
     }
 

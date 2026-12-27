@@ -110,12 +110,15 @@ $$;
 -- Computes faceted options for all 4 dropdowns.
 -- Each dropdown's options are computed by applying the other 3 filters,
 -- ensuring that no option produces 0 results and users can switch options freely.
+DROP FUNCTION IF EXISTS public.get_filter_options(INT, INT, TEXT, INT, TEXT);
+
 CREATE OR REPLACE FUNCTION public.get_filter_options(
   p_mall INT DEFAULT NULL,
   p_category INT DEFAULT NULL,
   p_floor TEXT DEFAULT NULL,
   p_store INT DEFAULT NULL,
-  p_q TEXT DEFAULT NULL
+  p_q TEXT DEFAULT NULL,
+  p_include_stores BOOLEAN DEFAULT TRUE
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -216,7 +219,63 @@ BEGIN
     HAVING COUNT(i.id) > 0
   ) sub_f;
 
-  -- 4. STORES (Filter by Mall, Category, Floor, Search - ignore p_store)
+  -- 4. STORES (opsional; hanya dikirim bila p_include_stores = true)
+  IF COALESCE(p_include_stores, TRUE) THEN
+    SELECT COALESCE(jsonb_agg(s_opt ORDER BY s_opt->>'name' ASC), '[]'::jsonb)
+    INTO v_stores
+    FROM (
+      SELECT jsonb_build_object(
+        'id', s.id,
+        'name', s.name,
+        'floor_label', s.floor_label,
+        'mall_id', s.mall_id,
+        'count', COUNT(i.id)
+      ) AS s_opt
+      FROM public.stores s
+      JOIN public.malls m ON s.mall_id = m.id AND m.is_active = true
+      JOIN public.items i ON i.store_id = s.id
+      JOIN public.categories c ON i.category_id = c.id
+      WHERE s.is_active = true
+        AND (p_mall IS NULL OR s.mall_id = p_mall)
+        AND (p_category IS NULL OR i.category_id = p_category)
+        AND (p_floor IS NULL OR s.floor_label = p_floor)
+        AND (
+          v_q = '' OR (
+            i.name ILIKE '%' || v_q || '%' OR
+            s.name ILIKE '%' || v_q || '%' OR
+            m.name ILIKE '%' || v_q || '%' OR
+            c.name ILIKE '%' || v_q || '%'
+          )
+        )
+      GROUP BY s.id, s.name, s.floor_label, s.mall_id
+      HAVING COUNT(i.id) > 0
+    ) sub_s;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'malls', v_malls,
+    'categories', v_categories,
+    'floors', v_floors,
+    'stores', v_stores
+  );
+END;
+$$;
+
+-- Daftar toko (faceted) untuk dropdown Toko. Dipanggil saat dropdown dibuka.
+CREATE OR REPLACE FUNCTION public.get_store_options(
+  p_mall INT DEFAULT NULL,
+  p_category INT DEFAULT NULL,
+  p_floor TEXT DEFAULT NULL,
+  p_q TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+  v_q TEXT := TRIM(COALESCE(p_q, ''));
+  v_stores JSONB := '[]'::jsonb;
+BEGIN
   SELECT COALESCE(jsonb_agg(s_opt ORDER BY s_opt->>'name' ASC), '[]'::jsonb)
   INTO v_stores
   FROM (
@@ -247,11 +306,9 @@ BEGIN
     HAVING COUNT(i.id) > 0
   ) sub_s;
 
-  RETURN jsonb_build_object(
-    'malls', v_malls,
-    'categories', v_categories,
-    'floors', v_floors,
-    'stores', v_stores
-  );
+  RETURN v_stores;
 END;
 $$;
+
+GRANT EXECUTE ON FUNCTION public.get_filter_options(INT, INT, TEXT, INT, TEXT, BOOLEAN) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_store_options(INT, INT, TEXT, TEXT) TO anon, authenticated;

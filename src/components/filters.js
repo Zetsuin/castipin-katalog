@@ -8,7 +8,7 @@
  * - Active filter chips rendering & clearing
  */
 
-import { escapeHtml } from '../utils/sanitize.js';
+import { escapeHtml, formatFloorLabel } from '../utils/sanitize.js';
 
 export class FilterManager {
   constructor({ onFilterChange, onResetNotice }) {
@@ -131,7 +131,7 @@ export class FilterManager {
     const filterDefs = [
       { key: 'mall', name: 'Mall', val: this.state.mall, text: this.labels.mall },
       { key: 'category', name: 'Kategori', val: this.state.category, text: this.labels.category },
-      { key: 'floor', name: 'Lt.', val: this.state.floor, text: `Lt. ${this.labels.floor || this.state.floor}` },
+      { key: 'floor', name: 'Lt.', val: this.state.floor, text: formatFloorLabel(this.labels.floor || this.state.floor) },
       { key: 'store', name: 'Toko', val: this.state.store, text: this.labels.store }
     ];
 

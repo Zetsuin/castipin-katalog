@@ -95,6 +95,13 @@
           </button>
         </div>
 
+        <div class="admin-items-toolbar">
+          <input type="search" id="adminSearchItems" class="form-control" placeholder="Cari nama barang, toko, atau kategori..." aria-label="Cari item katalog" maxlength="60">
+          <select id="adminFilterMall" class="form-control" aria-label="Filter mall">
+            <option value="">Semua Mall</option>
+          </select>
+        </div>
+
         <div class="table-container">
           <table class="admin-table">
             <thead>
@@ -113,6 +120,8 @@
             </tbody>
           </table>
         </div>
+
+        <div id="itemsPagination" class="admin-items-pagination" aria-label="Navigasi halaman item katalog"></div>
       </section>
 
       <!-- TAB 2: Master Data -->

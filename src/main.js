@@ -6,7 +6,7 @@ import { Api } from './services/api.js';
 import { CastipInDropdown } from './components/dropdown.js';
 import { FilterManager } from './components/filters.js';
 import { config } from './config/config.js';
-import { escapeHtml, safeImageUrl, optimizeImageUrl } from './utils/sanitize.js';
+import { escapeHtml, safeImageUrl, optimizeImageUrl, formatFloorLabel } from './utils/sanitize.js';
 
 function initApp() {
   // --- DOM Elements ---
@@ -111,14 +111,14 @@ function initApp() {
     const phone = config.WHATSAPP_PHONE || '6281234567890';
     const storeName = item.store ? item.store.name : '-';
     const mallName = item.mall ? item.mall.name : '-';
-    const floor = item.floor || '-';
+    const floorText = formatFloorLabel(item.floor) || 'Lokasi belum tersedia';
     const priceText = item.price_estimate ? formatPrice(item.price_estimate) : 'Sesuai struk toko';
 
     const text =
       `Halo CastipIn, saya mau jastip barang ini:\n\n` +
       `*Nama Barang:* ${item.name}\n` +
       `*Toko:* ${storeName}\n` +
-      `*Lokasi:* ${mallName}, Lt. ${floor}\n` +
+      `*Lokasi:* ${mallName}, ${floorText}\n` +
       `*Estimasi Harga:* ${priceText}\n\n` +
       `Mohon info ketersediaan dan ongkos jastipnya ya. Terima kasih!`;
 
@@ -159,7 +159,7 @@ function initApp() {
     label: 'Lantai',
     defaultText: 'Semua Lantai',
     onChange: (val) => {
-      filterManager.setFilter('floor', val, val ? `Lt. ${val}` : '');
+      filterManager.setFilter('floor', val, val ? formatFloorLabel(val) : '');
     }
   });
 
@@ -167,6 +167,9 @@ function initApp() {
     containerId: 'ddStore',
     label: 'Toko',
     defaultText: 'Semua Toko',
+    onOpen: () => {
+      loadStoreOptions();
+    },
     onChange: (val) => {
       const selected = ddStore.options.find((o) => String(o.id) === String(val));
       filterManager.setFilter('store', val, selected ? selected.name : '');
@@ -304,25 +307,100 @@ function initApp() {
   }
 
   // --- Fetch Faceted Dropdown Options ---
+  // Daftar toko (payload besar) tidak ikut diambil di sini. Daftar toko dimuat
+  // saat dropdown Toko dibuka, dan semua hasil disimpan di cache singkat.
+  const OPTIONS_CACHE_TTL = 60 * 1000;
+  const optionsCache = new Map();
+  const storeCache = new Map();
+  const optionsInFlight = new Map();
+  let storesLoaded = false;
+  let initialLabelsApplied = false;
+
+  function filterCacheKey(state) {
+    return [state.mall || '', state.category || '', state.floor || '', state.store || '', state.q || ''].join('|');
+  }
+
+  function cachedOptionsFetch(cache, key, loader) {
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.ts < OPTIONS_CACHE_TTL) {
+      return Promise.resolve(hit.data);
+    }
+    if (optionsInFlight.has(key)) return optionsInFlight.get(key);
+    const promise = loader()
+      .then((data) => {
+        cache.set(key, { ts: Date.now(), data });
+        return data;
+      })
+      .finally(() => {
+        optionsInFlight.delete(key);
+      });
+    optionsInFlight.set(key, promise);
+    return promise;
+  }
+
+  function applyInitialLabels() {
+    if (initialLabelsApplied) return;
+    initialLabelsApplied = true;
+    const state = filterManager.getState();
+    if (state.mall) {
+      const match = ddMall.options.find((o) => String(o.id) === String(state.mall));
+      if (match) ddMall.setValue(state.mall, match.name, false);
+    }
+    if (state.category) {
+      const match = ddCategory.options.find((o) => String(o.id) === String(state.category));
+      if (match) ddCategory.setValue(state.category, match.name, false);
+    }
+    if (state.floor) {
+      ddFloor.setValue(state.floor, formatFloorLabel(state.floor), false);
+    }
+  }
+
+  async function loadStoreOptions() {
+    try {
+      const state = filterManager.getState();
+      const stores = await cachedOptionsFetch(storeCache, filterCacheKey(state), () =>
+        Api.getStoreOptions(state)
+      );
+
+      const prevStore = ddStore.getValue();
+      storesLoaded = true;
+      ddStore.setOptions(stores);
+
+      // Label awal dari URL (?toko=...)
+      if (!ddStore.getValue() && state.store) {
+        const match = stores.find((o) => String(o.id) === String(state.store));
+        if (match) ddStore.setValue(state.store, match.name, false);
+      }
+
+      // Pilihan toko direset karena tidak cocok dengan mall/lantai/kategori saat ini
+      if (prevStore && !ddStore.getValue() && state.store) {
+        filterManager.setFilter('store', null, '');
+        showToast('Pilihan toko direset karena tidak cocok dengan mall/lantai saat ini.');
+      }
+    } catch (err) {
+      console.warn('Error fetching store options:', err);
+    }
+  }
+
   async function fetchOptions() {
     try {
       const state = filterManager.getState();
-      const options = await Api.getFilterOptions(state);
+      const options = await cachedOptionsFetch(optionsCache, filterCacheKey(state), () =>
+        Api.getFilterOptions({ ...state, includeStores: false })
+      );
 
-      // Check for automatic downstream resets
-      const prevStore = ddStore.getValue();
       const prevFloor = ddFloor.getValue();
 
       ddMall.setOptions(options.malls);
       ddCategory.setOptions(options.categories);
       ddFloor.setOptions(options.floors);
-      ddStore.setOptions(options.stores);
+      applyInitialLabels();
 
-      // Detect if store or floor was cleared due to upstream change
-      if (prevStore && !ddStore.getValue() && state.store) {
-        filterManager.setFilter('store', null, '');
-        showToast('Pilihan toko direset karena tidak cocok dengan mall/lantai saat ini.');
+      if (storesLoaded || state.store) {
+        loadStoreOptions();
       }
+
+      // Pilihan lantai direset karena tidak ada di mall yang dipilih
       if (prevFloor && !ddFloor.getValue() && state.floor) {
         filterManager.setFilter('floor', null, '');
         showToast('Pilihan lantai direset karena tidak ada di mall yang dipilih.');
@@ -761,7 +839,7 @@ function initApp() {
       const categoryName = item.category ? item.category.name : 'Jastip';
       const storeName = item.store ? item.store.name : 'Toko';
       const mallName = item.mall ? item.mall.name : '';
-      const floorText = item.floor ? `Lt. ${item.floor}` : '';
+      const floorText = formatFloorLabel(item.floor);
       const locationFull = [mallName, floorText].filter(Boolean).join(' • ');
       const priceText = item.price_estimate ? formatPrice(item.price_estimate) : 'Tanya Harga';
       const waLink = generateWhatsAppLink(item);
@@ -775,7 +853,7 @@ function initApp() {
 
       card.innerHTML = `
         <div class="card-image-box">
-          <img src="${safeImg}" data-fallback="${rawFallbackImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300" onerror="if(!this.dataset.retried&&this.dataset.fallback&&this.src!==this.dataset.fallback){this.dataset.retried='1';this.src=this.dataset.fallback;}else{this.src='/placeholder.svg';}">
+          <img src="${safeImg}" data-fallback="${rawFallbackImg}" alt="${safeAlt}" loading="${imgLoadingAttr}" decoding="async"${imgPriorityAttr} width="400" height="300">
           <span class="card-badge-category">${escapeHtml(categoryName)}</span>
           ${!item.is_available ? '<span class="card-badge-status">Habis</span>' : ''}
         </div>
@@ -791,7 +869,7 @@ function initApp() {
               <span class="card-price-label">Estimasi Harga</span>
               <span class="card-price">${escapeHtml(priceText)}</span>
             </div>
-            <a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" class="btn-wa-card" onclick="event.stopPropagation()">
+            <a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" class="btn-wa-card">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-5.46-4.45-9.91-9.91-9.91z"/></svg>
               <span>Titip via WA</span>
             </a>
@@ -799,8 +877,26 @@ function initApp() {
         </div>
       `;
 
+      // Fallback gambar tanpa inline onerror (patuh CSP script-src 'self')
+      const cardImg = card.querySelector('.card-image-box img');
+      if (cardImg) {
+        cardImg.addEventListener('error', () => {
+          const fallback = cardImg.dataset.fallback;
+          const current = cardImg.getAttribute('src');
+          if (current === '/placeholder.svg') return;
+          if (!cardImg.dataset.retried && fallback && current !== fallback) {
+            cardImg.dataset.retried = '1';
+            cardImg.src = fallback;
+          } else {
+            cardImg.src = '/placeholder.svg';
+          }
+        });
+      }
+
       // Open detail modal on card click or keyboard Enter/Space
-      card.addEventListener('click', () => {
+      // Klik tombol WA tidak boleh ikut membuka modal.
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.btn-wa-card')) return;
         openDetailModal(item);
       });
       card.addEventListener('keydown', (e) => {
@@ -891,10 +987,14 @@ function initApp() {
     const imgUrl = (item.image && (item.image.medium || item.image.thumb)) || item.image_path || '/placeholder.svg';
     const storeName = item.store ? item.store.name : '-';
     const mallName = item.mall ? item.mall.name : '';
-    const floorText = item.floor ? `Lt. ${item.floor}` : '';
+    const floorText = formatFloorLabel(item.floor);
     const locationFull = [mallName, floorText].filter(Boolean).join(' • ');
 
-    if (modalImg) modalImg.src = imgUrl;
+    if (modalImg) {
+      delete modalImg.dataset.retried;
+      modalImg.dataset.fallback = safeImageUrl(imgUrl);
+      modalImg.src = optimizeImageUrl(imgUrl);
+    }
     if (modalCategory) modalCategory.textContent = item.category ? item.category.name : 'Jastip';
     if (modalTitle) modalTitle.textContent = item.name;
     if (modalStore) modalStore.textContent = storeName;
@@ -923,6 +1023,21 @@ function initApp() {
 
   if (modalClose) {
     modalClose.addEventListener('click', closeDetailModal);
+  }
+
+  // Fallback gambar modal (tanpa inline handler, patuh CSP)
+  if (modalImg) {
+    modalImg.addEventListener('error', () => {
+      const fallback = modalImg.dataset.fallback;
+      const current = modalImg.getAttribute('src');
+      if (current === '/placeholder.svg') return;
+      if (!modalImg.dataset.retried && fallback && current !== fallback) {
+        modalImg.dataset.retried = '1';
+        modalImg.src = fallback;
+      } else {
+        modalImg.src = '/placeholder.svg';
+      }
+    });
   }
 
   // Keyboard Escape to close modal or mobile filter sheet
@@ -955,26 +1070,10 @@ function initApp() {
   }
 
   // --- Initial Boot ---
-  fetchOptions().then(() => {
-    // If URL has existing filters, apply labels to dropdowns
-    const state = filterManager.getState();
-    if (state.mall) {
-      const match = ddMall.options.find((o) => String(o.id) === String(state.mall));
-      if (match) ddMall.setValue(state.mall, match.name, false);
-    }
-    if (state.category) {
-      const match = ddCategory.options.find((o) => String(o.id) === String(state.category));
-      if (match) ddCategory.setValue(state.category, match.name, false);
-    }
-    if (state.floor) {
-      ddFloor.setValue(state.floor, `Lt. ${state.floor}`, false);
-    }
-    if (state.store) {
-      const match = ddStore.options.find((o) => String(o.id) === String(state.store));
-      if (match) ddStore.setValue(state.store, match.name, false);
-    }
-    fetchCatalog(false);
-  });
+  // Item katalog dan opsi filter diambil paralel; label filter dari URL dipasang
+  // setelah opsi filter selesai dimuat (lihat applyInitialLabels).
+  fetchCatalog(false);
+  fetchOptions();
 }
 
 if (document.readyState === 'loading') {

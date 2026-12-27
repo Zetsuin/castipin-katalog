@@ -16,3 +16,11 @@ export function optimizeImageUrl(url, fallback = '/placeholder.svg') {
   if (s.includes('supabase.co/storage/') || s.includes('wsrv.nl/')) return escapeHtml(s);
   return escapeHtml(`https://wsrv.nl/?url=${encodeURIComponent(s)}&w=400&output=webp&q=80`);
 }
+
+// Format label lantai: label angka/kode pendek pakai "Lt. ", label deskriptif apa adanya.
+export function formatFloorLabel(floor) {
+  const f = String(floor ?? '').trim();
+  if (!f) return '';
+  if (/^(LG|G|UG|GF|B1|B2|[0-9]+[A-Z]?|[0-9]+[-–][0-9]+)$/i.test(f)) return `Lt. ${f}`;
+  return f;
+}

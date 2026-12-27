@@ -13,7 +13,7 @@ import { escapeHtml } from '../utils/sanitize.js';
 export class CastipInDropdown {
   static instances = new Set();
 
-  constructor({ containerId, label, defaultText, onChange }) {
+  constructor({ containerId, label, defaultText, onChange, onOpen }) {
     this.container = document.getElementById(containerId);
     if (!this.container) return;
 
@@ -22,6 +22,7 @@ export class CastipInDropdown {
     this.label = label;
     this.defaultText = defaultText;
     this.onChange = onChange || (() => {});
+    this.onOpen = onOpen || null;
     this.options = [];
     this.selectedValue = null;
     this.selectedLabel = defaultText;
@@ -249,6 +250,8 @@ export class CastipInDropdown {
     this.isOpen = true;
     this.trigger.setAttribute('aria-expanded', 'true');
     this.menu.classList.add('open');
+
+    if (typeof this.onOpen === 'function') this.onOpen(this);
 
     // Show backdrop for mobile
     const backdrop = document.getElementById('backdropOverlay');

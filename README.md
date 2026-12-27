@@ -39,7 +39,7 @@ CastipIn_katalog/
 │   ├── config/
 │   │   └── config.js            # Konfigurasi Supabase & nomor WhatsApp
 │   ├── services/
-│   │   ├── api.js               # Klien fetch API Supabase + Offline Mock Database
+│   │   ├── api.js               # Klien fetch API Supabase (REST & RPC)
 │   │   └── image-resize.js      # Utilitas client-side resize & kompresi WebP/JPEG (≤ 120 KB)
 │   ├── components/
 │   │   ├── dropdown.js          # Komponen dropdown kustom ARIA & bottom-sheet mobile
