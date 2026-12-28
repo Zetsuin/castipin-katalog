@@ -120,7 +120,7 @@ function initApp() {
       `*Nama Barang:* ${item.name}\n` +
       `*Toko:* ${storeName}\n` +
       `*Lokasi:* ${mallName}, ${floorText}\n` +
-      `*Estimasi Harga:* ${priceText}\n\n` +
+      `*Harga:* ${priceText}\n\n` +
       `Mohon info ketersediaan dan ongkos jastipnya ya. Terima kasih!`;
 
     return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
@@ -845,7 +845,7 @@ function initApp() {
       const mallName = item.mall ? item.mall.name : '';
       const floorText = formatFloorLabel(item.floor);
       const locationFull = [mallName, floorText].filter(Boolean).join(' • ');
-      const priceText = item.price_estimate ? formatPrice(item.price_estimate) : 'Tanya Harga';
+      const priceText = item.price_estimate ? formatPrice(item.price_estimate) : 'Cuss WA CasMin';
       const waLink = generateWhatsAppLink(item);
       const isInitialVisibleImg = !isAppend && index < 4;
       const imgLoadingAttr = isInitialVisibleImg ? 'eager' : 'lazy';
@@ -870,7 +870,7 @@ function initApp() {
           <div class="card-location">${escapeHtml(locationFull)}</div>
           <div class="card-footer">
             <div>
-              <span class="card-price-label">Estimasi Harga</span>
+              <span class="card-price-label">Harga</span>
               <span class="card-price">${escapeHtml(priceText)}</span>
             </div>
             <a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" class="btn-wa-card">
@@ -1014,7 +1014,7 @@ function initApp() {
     if (modalStore) modalStore.textContent = storeName;
     if (modalLocation) modalLocation.textContent = locationFull;
     if (modalDesc) modalDesc.textContent = item.description || 'Tidak ada deskripsi tambahan.';
-    if (modalPrice) modalPrice.textContent = item.price_estimate ? formatPrice(item.price_estimate) : 'Tanya Admin';
+    if (modalPrice) modalPrice.textContent = item.price_estimate ? formatPrice(item.price_estimate) : 'Cuss WA CasMin';
 
     if (modalWaBtn) {
       modalWaBtn.href = generateWhatsAppLink(item);
