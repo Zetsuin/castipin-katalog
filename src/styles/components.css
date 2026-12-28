@@ -1826,6 +1826,16 @@
   color: var(--blue-600);
 }
 
+.footer-badge-link {
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.footer-badge-link:hover {
+  border-color: var(--blue-600);
+  color: var(--text);
+}
+
 @media (max-width: 639px) {
   .site-footer {
     padding: 1.5rem 0;
